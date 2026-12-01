@@ -1,0 +1,4 @@
+patients in store: 1120; eligible (<= 1000 records): 995; sampled: 20
+rows written by kind: {'patient': 20, 'encounter': 788, 'condition': 595, 'observation': 4418, 'medication_request': 329, 'procedure': 2133}
+total rows: 8283
+file: data\clinical_sample.jsonl.gz (248715 bytes)

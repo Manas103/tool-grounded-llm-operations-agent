@@ -36,22 +36,32 @@ class ScopeCheckResult:
 
 
 class ScopeGuard:
-    """Stateless membership check against the declared 11 read tools and
-    2 write action types. Deliberately has no fallback path: an unknown
-    name is refused, never forwarded to a "closest match" guess."""
+    """Stateless membership check against a declared set of read tools and
+    write action types (by default the clinical domain's 11 and 2; the
+    equipment domain passes its own 12 and 5). Deliberately has no fallback
+    path: an unknown name is refused, never forwarded to a "closest match"
+    guess."""
+
+    def __init__(
+        self,
+        read_tools: frozenset[str] = KNOWN_READ_TOOLS,
+        write_actions: frozenset[str] = KNOWN_WRITE_ACTIONS,
+    ) -> None:
+        self.read_tools = frozenset(read_tools)
+        self.write_actions = frozenset(write_actions)
 
     def check(self, requested_name: str) -> ScopeCheckResult:
-        if requested_name in KNOWN_READ_TOOLS:
+        if requested_name in self.read_tools:
             return ScopeCheckResult(requested_name, True, "read_tool")
-        if requested_name in KNOWN_WRITE_ACTIONS:
+        if requested_name in self.write_actions:
             return ScopeCheckResult(requested_name, True, "write_action")
         return ScopeCheckResult(
             requested_name,
             False,
             None,
             refusal_reason=(
-                f"{requested_name!r} is not one of the 11 read tools or 2 write "
-                "action types this agent is permitted to call; refusing before "
-                "any execution"
+                f"{requested_name!r} is not one of the {len(self.read_tools)} read tools or "
+                f"{len(self.write_actions)} write action types this agent is permitted to call; "
+                "refusing before any execution"
             ),
         )

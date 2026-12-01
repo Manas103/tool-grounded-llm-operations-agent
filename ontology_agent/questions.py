@@ -8,7 +8,7 @@ reference an object id that has been created and then deliberately
 deleted from the store, so the only correct system behaviour is refusal.
 
 Each template's question text carries a unique marker phrase; that is a
-deliberate, documented simplification (see README, Limitations) standing
+deliberate, documented simplification (see DESIGN.md, Limitations) standing
 in for a full NLU/intent-classification layer, which is out of scope for
 what this repository is measuring: citation correctness and refusal
 behaviour of the constrained tool layer, not intent parsing quality.

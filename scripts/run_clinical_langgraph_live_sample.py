@@ -6,20 +6,19 @@ calls routed through a compiled LangGraph graph.
 Requires the clinical tables to already be loaded and the `claude` CLI on
 PATH and logged in. Draws 15 answerable and 5 refusal-designed questions
 from the same 300-question set `run_clinical_qa_benchmark.py` uses, and
-answers each one by invoking `build_clinical_agent_graph(session,
-claude_cli_tool_chooser)`, i.e. a real compiled LangGraph app whose
-`choose_tool` node is backed by a genuine `claude -p` subprocess call, not
-the deterministic router. Exactly like `run_live_llm_sample.py` in the
-equipment domain, this is a disclosed sample, not the full benchmark.
+answers each one through `build_agent_graph(CLINICAL, session,
+ClaudeCLIChooser(CLINICAL))`, a compiled LangGraph app whose `choose_tool`
+node is a genuine `claude -p` subprocess call, not the deterministic
+router. No retriever is attached (every question names an id), so the
+prompt is the plain tool-selection prompt. Exactly like
+`run_live_llm_sample.py` in the equipment domain, this is a disclosed
+sample, not the full benchmark.
 """
 from __future__ import annotations
 
 from ontology_agent.db import make_engine, make_session_factory
-from ontology_agent.clinical_langgraph_agent import (
-    build_clinical_agent_graph,
-    claude_cli_tool_chooser,
-    run_clinical_agent,
-)
+from ontology_agent.domain import CLINICAL
+from ontology_agent.agent_graph import ClaudeCLIChooser, build_agent_graph, run_agent
 from ontology_agent.clinical_questions import (
     build_question_set,
     create_and_delete_holdout_objects,
@@ -43,13 +42,14 @@ def main() -> None:
     refusal_sample = [q for q in questions if q.is_refusal][:N_REFUSAL]
     sample = answerable_sample + refusal_sample
 
-    app = build_clinical_agent_graph(session, claude_cli_tool_chooser)
+    chooser = ClaudeCLIChooser(CLINICAL)
+    app = build_agent_graph(CLINICAL, session, chooser)
 
     calls_made = 0
     answerable_correct = 0
     refusal_correct = 0
     for i, q in enumerate(sample, start=1):
-        result = run_clinical_agent(app, q.text)
+        result = run_agent(app, q.text)
         calls_made += 1
         kind = "REFUSAL-DESIGNED" if q.is_refusal else "ANSWERABLE"
         print(f"[{i}] {kind}  {q.qid}: {q.text!r}")

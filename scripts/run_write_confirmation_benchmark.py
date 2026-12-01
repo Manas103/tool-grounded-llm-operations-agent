@@ -11,12 +11,17 @@ proposals ever reach the queue, and 0 of the 140 valid proposals are ever
 executed without an explicit `confirm()` first (half of the 140 are left
 pending/rejected on purpose, to prove `execute()` actually refuses them,
 not merely that nobody happened to call it).
+
+    PYTHONPATH=. python scripts/run_write_confirmation_benchmark.py --sample
+
+runs it over the committed 20-patient sample's ids instead (what CI runs).
 """
 from __future__ import annotations
 
+import argparse
 import random
 
-from ontology_agent.db import make_engine, make_session_factory
+from ontology_agent.clinical_sample import open_clinical_session
 from ontology_agent.clinical_actions import ClinicalActionValidationError, ClinicalActionValidator
 from ontology_agent.clinical_approval import NotConfirmedError, WriteConfirmationQueue
 from ontology_agent.clinical_models import ClinicalEncounter, ClinicalPatient
@@ -26,9 +31,9 @@ SEED = 20261017
 
 
 def main() -> None:
-    engine = make_engine()
-    Session = make_session_factory(engine)
-    session = Session()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sample", action="store_true")
+    session = open_clinical_session(parser.parse_args().sample)
 
     patient_ids = [p.id for p in session.query(ClinicalPatient.id)]
     encounter_ids = [e.id for e in session.query(ClinicalEncounter.id)]

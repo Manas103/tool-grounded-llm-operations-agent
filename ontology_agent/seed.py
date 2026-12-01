@@ -1,4 +1,6 @@
-"""Deterministic synthetic data for a fab equipment maintenance operation.
+"""Deterministic synthetic data for the equipment reference domain: a
+manufacturing-equipment maintenance operation (tools, chambers, recipes,
+parts, maintenance events).
 
 Everything here is synthetic: no real tools, chambers, or recipes. The
 generator is seeded so the same seed always produces the same object
@@ -28,14 +30,14 @@ from ontology_agent.models import (
 DEFAULT_SEED = 20260724
 
 TOOL_TYPES = [
-    ("Plasma Etch", ["Lam Kiyo45", "AMAT Centura AdvantEdge", "Tokyo Electron Tactras"]),
-    ("PECVD Deposition", ["AMAT Producer XP", "Novellus Vector Express", "TEL Triase"]),
-    ("Chemical-Mechanical Polish", ["AMAT Reflexion LK", "Ebara F-REX300"]),
-    ("Ion Implant", ["Applied Varian VIISta", "Axcelis Purion"]),
-    ("Rapid Thermal Anneal", ["Mattson Helios", "AMAT Radiance"]),
-    ("Wet Clean", ["TEL Cellesta", "SEMES Sepion"]),
-    ("Physical Vapor Deposition", ["AMAT Endura", "TEL Eclipse"]),
-    ("Diffusion Furnace", ["TEL Alpha-8SE", "Kokusai Vertical Furnace"]),
+    "Plasma Etch",
+    "PECVD Deposition",
+    "Chemical-Mechanical Polish",
+    "Ion Implant",
+    "Rapid Thermal Anneal",
+    "Wet Clean",
+    "Physical Vapor Deposition",
+    "Diffusion Furnace",
 ]
 
 FAB_BAYS = ["Bay 1", "Bay 2", "Bay 3", "Bay 4", "Bay 5", "Bay 6"]
@@ -113,7 +115,7 @@ def seed_database(
     base_install = dt.date(2016, 1, 1)
     tools = []
     for i in range(1, n_tools + 1):
-        tool_type, models = rng.choice(TOOL_TYPES)
+        tool_type = rng.choice(TOOL_TYPES)
         install_offset = rng.randint(0, 365 * 9)
         tool = Tool(
             id=f"TL-{i:04d}",

@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests-and-benchmarks:
+    name: Tests, deterministic benchmarks, BM25 retrieval (checked against docs/)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: opsagent
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: tests, equipment and clinical-sample benchmarks, retrieval eval and RAG end to end (BM25)
+        run: NO_DENSE=1 OUT=repro_out scripts/reproduce.sh
+      - name: the typed store on a real PostgreSQL 16
+        env:
+          OPERATIONS_AGENT_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/opsagent
+        run: PYTHONPATH=. python -m pytest tests/test_postgres_backend.py -v
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repro-out
+          path: repro_out/
+
+  dense-retrieval:
+    name: Retrieval eval and RAG end to end with both dense models (CPU)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: |
+          pip install -r requirements.txt
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-embed.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-minilm-1110a243-bge-5c38ec7c
+      - name: retrieval eval and end to end, compared line for line with docs/rag
+        run: |
+          export PYTHONPATH=.
+          mkdir -p out/docs/rag
+          python scripts/run_retrieval_eval.py 2>/dev/null > out/docs/rag/retrieval_eval_output.txt
+          python scripts/run_rag_end_to_end.py 2>/dev/null > out/docs/rag/rag_end_to_end_output.txt
+          python -m pytest tests/test_retrieval.py -q
+          python scripts/check_outputs.py out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dense-out
+          path: out/
+
+  docker:
+    name: Docker image builds and runs the tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t tool-grounded-llm-operations-agent .
+      - run: docker run --rm tool-grounded-llm-operations-agent

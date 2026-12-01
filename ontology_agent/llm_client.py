@@ -10,12 +10,10 @@ already logged in on this machine (`claude -p "<prompt>"`) as an actual
 subprocess, asks the model to choose a tool and arguments from the same
 `tools.TOOL_CATALOG` the deterministic router uses, and parses its JSON
 response. It is genuinely exercised, not merely implemented: see
-`scripts/run_live_llm_sample.py` and the README for the exact number of
-real subprocess calls made and what was measured from them. This
-repository exists specifically to avoid the flaw recorded against
-`guarded-instruction-validation` (a real LLM client implemented but never
-exercised); this class is called for real, at least once, before any
-number involving it appears in the README.
+`scripts/run_live_llm_sample.py` and DESIGN.md for the exact number of
+real subprocess calls made and what was measured from them. A client that
+is implemented but never run proves nothing, so this class is called for
+real before any number involving it is reported.
 
 Either client's output is executed through the exact same
 `tools.TOOL_CATALOG` and the exact same `ObjectNotFoundError`-to-refusal
@@ -85,7 +83,7 @@ Question: {question}
 
 class ClaudeCLIClient(LLMClient):
     """Real LLM backend: shells out to `claude -p "<prompt>"` as a genuine
-    subprocess. Used on a smaller live sample (see README for the exact
+    subprocess. Used on a smaller live sample (see DESIGN.md for the exact
     count), not the full 300+ question benchmark, because each call is a
     real network round trip and is measured, not free."""
 

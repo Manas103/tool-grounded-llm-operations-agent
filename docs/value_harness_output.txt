@@ -12,7 +12,7 @@ manual baseline: 71651 row comparisons across 490 linear table scans (O(n) per s
 comparisons per question, manual baseline: 185.62 average
 
 --- wall-clock timing, 7 repeats over the full 386-question set, median reported ---
-assistant (indexed typed tool calls): median 51.510 ms (range 49.829-55.415 ms)
-manual baseline (linear scan / manual join): median 5.713 ms (range 5.484-6.509 ms)
+assistant (indexed typed tool calls): median 88.739 ms (range 73.980-96.280 ms)
+manual baseline (linear scan / manual join): median 9.610 ms (range 8.525-10.884 ms)
 WALL-CLOCK SPEEDUP (manual / assistant): 0.11x
 OPERATION-COUNT RATIO (manual comparisons / assistant tool calls): 185.62x

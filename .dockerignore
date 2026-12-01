@@ -1,0 +1,7 @@
+.venv/
+.git/
+.cache/
+repro_out/
+data/*.db
+**/__pycache__/
+.pytest_cache/

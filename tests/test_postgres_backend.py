@@ -1,7 +1,6 @@
 """PostgreSQL-backed tests. Skip cleanly when PostgreSQL is unreachable
-(this build machine does not run it as a service; see README and
-`ontology_agent/db.py`), following the same precedent as
-`model-validation-alerting` and `payment-exception-triage`.
+(the build machine does not run it as a service; see `ontology_agent/db.py`).
+CI runs this file against a PostgreSQL 16 service container.
 
 Stand up a real PostgreSQL locally to exercise this file:
 

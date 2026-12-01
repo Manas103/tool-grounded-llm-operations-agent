@@ -1,17 +1,15 @@
 """The write-confirmation boundary.
 
-The resume's own phrase for this layer is "a write-confirmation boundary
-instead of a generic approval queue": every order-placing or note
--editing intent is held as a `PendingWriteProposal` until a human calls
-`confirm()`. The property this module exists to make checkable is
+Every order-placing or note-editing intent is held as a
+`PendingWriteProposal` until a human calls `confirm()`. The property this module exists to make checkable is
 "0 of N write proposals executed without confirmation": `execute()`
 raises `NotConfirmedError` on anything that has not been confirmed, and
 confirming is the only path that flips a proposal's state to executable.
 Exactly like `approval.ApprovalQueue` in the equipment domain, nothing
 here ever touches `clinical_models.py`; `execute()` only records that the
 proposal would now be allowed to run, it does not perform the write
-itself, because this repository's claim is about the gate, not about a
-real EHR write path.
+itself, because what this module enforces is the gate, not a real EHR
+write path.
 """
 from __future__ import annotations
 

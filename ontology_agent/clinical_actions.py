@@ -1,7 +1,6 @@
 """JSON-Schema-defined clinical write proposals and the validating layer.
 
-Two intents this agent can propose, matching the resume's own language:
-an order-placing intent (`place_order`, standing in for a medication,
+Two intents this agent can propose: an order-placing intent (`place_order`, standing in for a medication,
 laboratory, or imaging order) and a note-editing intent (`edit_note`,
 appending a clinical note to an encounter). Neither is ever applied to
 `clinical_models.py` directly. `ClinicalActionValidator.validate` is the

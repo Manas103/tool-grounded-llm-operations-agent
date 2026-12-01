@@ -1,7 +1,6 @@
 """Generates write proposals to measure the write-confirmation boundary
-against: a fixed batch of schema-valid order/note intents (the 140 the
-resume's "0 of 140 write proposals executed without confirmation" claim
-counts), plus a separately-reported batch of deliberately malformed or
+against: a fixed batch of 140 schema-valid order/note intents (the ones
+"executed without confirmation" is counted over), plus a separately-reported batch of deliberately malformed or
 adversarial ones standing in for an unreliable tool-calling model's
 output, used only to show the schema gate in `clinical_actions.py` also
 holds on this domain's two action types.

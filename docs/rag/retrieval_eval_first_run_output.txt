@@ -1,0 +1,82 @@
+equipment: 951 passages; 320 answerable descriptive questions (160 literal, 160 paraphrase)
+clinical: 8283 passages; 280 answerable descriptive questions (140 literal, 140 paraphrase)
+
+=== equipment ===
+bm25
+  all                                n=320  R@1=0.431  R@5=0.619  R@10=0.691  MRR@10=0.516
+  literal                            n=160  R@1=0.562  R@5=0.756  R@10=0.812  MRR@10=0.649
+  paraphrase                         n=160  R@1=0.300  R@5=0.481  R@10=0.569  MRR@10=0.382
+    get_chamber_status               n= 40  R@1=0.050  R@5=0.100  R@10=0.125  MRR@10=0.078
+    get_maintenance_event_status     n= 40  R@1=0.600  R@5=0.675  R@10=0.725  MRR@10=0.641
+    get_maintenance_event_target     n= 40  R@1=0.625  R@5=0.675  R@10=0.700  MRR@10=0.654
+    get_part_stock                   n= 40  R@1=0.550  R@5=0.925  R@10=0.925  MRR@10=0.690
+    get_recipe_active                n= 40  R@1=0.400  R@5=0.775  R@10=0.900  MRR@10=0.566
+    get_tool_status                  n= 40  R@1=0.575  R@5=0.850  R@10=0.900  MRR@10=0.695
+    list_chambers_for_tool           n= 40  R@1=0.650  R@5=0.875  R@10=0.975  MRR@10=0.755
+    list_maintenance_events_for_chamber n= 40  R@1=0.000  R@5=0.075  R@10=0.275  MRR@10=0.047
+timing: bm25 index build 0.04 s, 1.24 ms per query
+dense:all-MiniLM-L6-v2
+  all                                n=320  R@1=0.228  R@5=0.381  R@10=0.434  MRR@10=0.288
+  literal                            n=160  R@1=0.275  R@5=0.481  R@10=0.519  MRR@10=0.352
+  paraphrase                         n=160  R@1=0.181  R@5=0.281  R@10=0.350  MRR@10=0.224
+    get_chamber_status               n= 40  R@1=0.000  R@5=0.000  R@10=0.050  MRR@10=0.006
+    get_maintenance_event_status     n= 40  R@1=0.025  R@5=0.050  R@10=0.125  MRR@10=0.046
+    get_maintenance_event_target     n= 40  R@1=0.025  R@5=0.025  R@10=0.075  MRR@10=0.032
+    get_part_stock                   n= 40  R@1=1.000  R@5=1.000  R@10=1.000  MRR@10=1.000
+    get_recipe_active                n= 40  R@1=0.350  R@5=0.750  R@10=0.825  MRR@10=0.510
+    get_tool_status                  n= 40  R@1=0.150  R@5=0.525  R@10=0.600  MRR@10=0.275
+    list_chambers_for_tool           n= 40  R@1=0.275  R@5=0.700  R@10=0.800  MRR@10=0.432
+    list_maintenance_events_for_chamber n= 40  R@1=0.000  R@5=0.000  R@10=0.000  MRR@10=0.000
+timing: dense:all-MiniLM-L6-v2 index build 6.74 s, 1.53 ms per query
+hybrid:rrf(bm25+dense:all-MiniLM-L6-v2)
+  all                                n=320  R@1=0.366  R@5=0.531  R@10=0.600  MRR@10=0.437
+  literal                            n=160  R@1=0.419  R@5=0.569  R@10=0.650  MRR@10=0.490
+  paraphrase                         n=160  R@1=0.312  R@5=0.494  R@10=0.550  MRR@10=0.384
+    get_chamber_status               n= 40  R@1=0.000  R@5=0.075  R@10=0.300  MRR@10=0.046
+    get_maintenance_event_status     n= 40  R@1=0.100  R@5=0.225  R@10=0.300  MRR@10=0.159
+    get_maintenance_event_target     n= 40  R@1=0.100  R@5=0.225  R@10=0.300  MRR@10=0.157
+    get_part_stock                   n= 40  R@1=0.925  R@5=1.000  R@10=1.000  MRR@10=0.958
+    get_recipe_active                n= 40  R@1=0.750  R@5=0.975  R@10=1.000  MRR@10=0.834
+    get_tool_status                  n= 40  R@1=0.525  R@5=0.850  R@10=0.925  MRR@10=0.647
+    list_chambers_for_tool           n= 40  R@1=0.525  R@5=0.900  R@10=0.950  MRR@10=0.693
+    list_maintenance_events_for_chamber n= 40  R@1=0.000  R@5=0.000  R@10=0.025  MRR@10=0.004
+timing: hybrid:rrf(bm25+dense:all-MiniLM-L6-v2) index build 0.00 s, 3.24 ms per query
+
+=== clinical ===
+bm25
+  all                                n=280  R@1=0.757  R@5=0.846  R@10=0.857  MRR@10=0.790
+  literal                            n=140  R@1=0.793  R@5=0.864  R@10=0.864  MRR@10=0.824
+  paraphrase                         n=140  R@1=0.721  R@5=0.829  R@10=0.850  MRR@10=0.756
+    get_condition_detail             n= 40  R@1=0.975  R@5=1.000  R@10=1.000  MRR@10=0.988
+    get_encounter_detail             n= 40  R@1=0.950  R@5=0.975  R@10=1.000  MRR@10=0.963
+    get_medication_request_status    n= 40  R@1=1.000  R@5=1.000  R@10=1.000  MRR@10=1.000
+    get_observation_value            n= 40  R@1=0.950  R@5=1.000  R@10=1.000  MRR@10=0.975
+    get_procedure_detail             n= 40  R@1=1.000  R@5=1.000  R@10=1.000  MRR@10=1.000
+    list_conditions_for_patient      n= 40  R@1=0.075  R@5=0.100  R@10=0.100  MRR@10=0.083
+    list_encounters_for_patient      n= 40  R@1=0.350  R@5=0.850  R@10=0.900  MRR@10=0.521
+timing: bm25 index build 0.17 s, 4.12 ms per query
+dense:all-MiniLM-L6-v2
+  all                                n=280  R@1=0.346  R@5=0.568  R@10=0.671  MRR@10=0.441
+  literal                            n=140  R@1=0.357  R@5=0.579  R@10=0.679  MRR@10=0.452
+  paraphrase                         n=140  R@1=0.336  R@5=0.557  R@10=0.664  MRR@10=0.429
+    get_condition_detail             n= 40  R@1=0.625  R@5=0.975  R@10=1.000  MRR@10=0.779
+    get_encounter_detail             n= 40  R@1=0.250  R@5=0.600  R@10=0.825  MRR@10=0.382
+    get_medication_request_status    n= 40  R@1=0.425  R@5=0.775  R@10=0.925  MRR@10=0.556
+    get_observation_value            n= 40  R@1=0.225  R@5=0.650  R@10=0.950  MRR@10=0.437
+    get_procedure_detail             n= 40  R@1=0.900  R@5=0.975  R@10=1.000  MRR@10=0.931
+    list_conditions_for_patient      n= 40  R@1=0.000  R@5=0.000  R@10=0.000  MRR@10=0.000
+    list_encounters_for_patient      n= 40  R@1=0.000  R@5=0.000  R@10=0.000  MRR@10=0.000
+timing: dense:all-MiniLM-L6-v2 index build 0.24 s, 2.78 ms per query
+hybrid:rrf(bm25+dense:all-MiniLM-L6-v2)
+  all                                n=280  R@1=0.586  R@5=0.746  R@10=0.782  MRR@10=0.649
+  literal                            n=140  R@1=0.614  R@5=0.771  R@10=0.814  MRR@10=0.676
+  paraphrase                         n=140  R@1=0.557  R@5=0.721  R@10=0.750  MRR@10=0.623
+    get_condition_detail             n= 40  R@1=0.950  R@5=1.000  R@10=1.000  MRR@10=0.975
+    get_encounter_detail             n= 40  R@1=0.575  R@5=0.975  R@10=0.975  MRR@10=0.720
+    get_medication_request_status    n= 40  R@1=0.725  R@5=0.975  R@10=1.000  MRR@10=0.820
+    get_observation_value            n= 40  R@1=0.725  R@5=1.000  R@10=1.000  MRR@10=0.825
+    get_procedure_detail             n= 40  R@1=1.000  R@5=1.000  R@10=1.000  MRR@10=1.000
+    list_conditions_for_patient      n= 40  R@1=0.050  R@5=0.050  R@10=0.075  MRR@10=0.053
+    list_encounters_for_patient      n= 40  R@1=0.075  R@5=0.225  R@10=0.425  MRR@10=0.153
+timing: hybrid:rrf(bm25+dense:all-MiniLM-L6-v2) index build 0.00 s, 7.43 ms per query
+

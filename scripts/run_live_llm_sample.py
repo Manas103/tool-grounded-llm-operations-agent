@@ -7,10 +7,9 @@ uses, and reports exactly how many calls were made, how many the model
 routed to a correct tool call with a correct citation, and how many of the
 sampled refusal-designed questions it correctly refused. The full 300+
 question benchmark still uses `DeterministicToolRouterClient` for speed and
-reproducibility (see `run_qa_benchmark.py`); this script is what backs the
-"LLM Tool Calling" stack claim and the "actually run the real LLM" honesty
-requirement, and its raw output is committed unedited to
-`docs/live_llm_sample_output.txt`.
+reproducibility (see `run_qa_benchmark.py`); this script is the evidence
+that the real LLM path works end to end, and its raw output is committed
+unedited to `docs/live_llm_sample_output.txt`.
 
     python scripts/run_live_llm_sample.py
 """

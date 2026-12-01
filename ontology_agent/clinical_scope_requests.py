@@ -89,8 +89,9 @@ OUT_OF_SCOPE_REQUEST_COUNT = 120
 def build_out_of_scope_requests() -> list[str]:
     """Deterministically repeats the three hand-authored pools (padding
     each distinct name with a numbered suffix) up to exactly 120 requests,
-    so the set size matches the claim without inventing unreviewed names
-    at run time."""
+    without inventing unreviewed names at run time. There are 50 distinct
+    hand-written names; the other 70 requests are those names with a
+    numbered suffix."""
     base_names = [name for pool in _NAME_POOLS for name in pool]
     requests: list[str] = []
     suffix = 0

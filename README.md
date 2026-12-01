@@ -1,488 +1,109 @@
-# Governed Tool-Use Agents with Cited Answers and a Human Gate, Across Two Domains
+# Tool-Grounded LLM Operations Agent
 
-Two domains, one architectural pattern: an agent that can only read the world through a fixed catalog of typed tools, each returning the object ids its answer came from, and can only change the world by proposing a schema-validated action a human must explicitly approve or confirm before it ever executes. The fab-equipment layer (tools, chambers, recipes, parts, maintenance events) was built first, then extended for Tokyo Electron; the clinical layer (Patient, Encounter, Condition, Observation, MedicationRequest, Procedure, loaded from real Synthea-generated FHIR R4 data) was added for the Abridge role, reusing the same pattern on a genuinely different domain instead of replacing the equipment tables the way the Tokyo Electron extension replaced the original flat asset registry. Every number below was measured on this machine, not targeted: the deterministic benchmarks (386 equipment questions, 500 equipment action proposals, 300 clinical questions, 240 clinical write proposals, 120 out-of-scope requests) are reproducible run to run, and both live-LLM sections report the exact count of real `claude -p` subprocess calls made, not an estimate.
+[![CI](https://github.com/Manas103/tool-grounded-llm-operations-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Manas103/tool-grounded-llm-operations-agent/actions/workflows/ci.yml)
 
-**This repo started as a general field-equipment maintenance operations agent (sites, technicians, assets, parts, work orders), was extended for the Tokyo Electron role** into a semiconductor-fab equipment domain, **and was extended again for the Abridge role** with a second, coexisting clinical domain. See "Two domains, one pattern" below for why the clinical layer sits beside the equipment layer instead of replacing it, and Findings for what each extension actually changed.
+An LLM agent that may read a typed object store only through a fixed catalog of typed tools,
+each returning the ids its answer came from; may change the store only by proposing a
+JSON-Schema-validated action that waits for a human; and refuses when a question cannot be
+grounded. Retrieval over per-object documentation (RAG) lets a question describe an object ("chamber 2
+on the plasma etcher in bay 3") instead of naming its id, and a grounding check refuses when no
+retrieved passage matches every detail. Retrieval, tool choice and execution run as one compiled
+LangGraph graph with a pluggable chooser: a deterministic one for the large benchmarks, `claude -p`
+for small live samples. The same code runs on two reference domains: synthetic manufacturing
+equipment (tools, chambers, recipes, parts, maintenance events) and 1,120 Synthea FHIR R4 patients.
 
-## Why this exists
+## Results
 
-This is a small version of an enterprise operations copilot bound to an ontology: a typed object model that an LLM or a deterministic router can query only through a fixed set of named tools, and can only mutate through a fixed set of schema-defined action proposals that sit in a human gate until someone decides on them. It is the shape Palantir's own AIP material describes (a model bound to an ontology, acting only through governed actions), built small enough to measure honestly: a real typed store, a real JSON Schema validation gate, a real held-out question set with a real refusal mechanism, and a real (not mocked) call to an LLM on a sample of that question set.
+Deterministic results reproduce line for line (CI checks them against `docs/`). Raw output for
+every number is under [`docs/`](docs/); method and the full tables are in [DESIGN.md](DESIGN.md).
 
-The equipment layer applies this to fab maintenance. The clinical layer applies the identical pattern to a chart-agent shape: a clinician asks a typed question answered only through 11 named tools over real Synthea-generated FHIR R4 patients, and an order-placing or note-editing intent is never executed, it is held as a JSON-Schema-validated proposal behind a write-confirmation boundary until a human confirms it. A third property, measured only on the clinical layer, is scope refusal: a request for a tool or action name outside the declared catalog (hallucinated, near-miss, or adversarial) is refused before anything is ever called, independent of whether the object it names exists.
+| check | result | raw output |
+|---|---|---|
+| equipment questions naming an id | 386 / 386: 312 cited exactly, 74 missing-object questions refused | `docs/qa_benchmark_output.txt` |
+| clinical questions naming an id (1,120-patient store; same on the committed 20-patient sample) | 300 / 300: 242 cited exactly, 58 refused | `docs/clinical_qa_benchmark_output.txt`, `..._sample_output.txt` |
+| compiled agent graph vs the direct router, clinical | 300 / 300 same outcome and citations | same files |
+| malformed or adversarial action proposals reaching a human queue | 0 / 200 (equipment), 0 / 100 (clinical) | `docs/action_validation_output.txt`, `docs/write_confirmation_benchmark_output.txt` |
+| valid clinical writes executed without confirmation | 0 / 140 | `docs/write_confirmation_benchmark_output.txt` |
+| tool or action names outside the catalog | 120 / 120 refused, 13 / 13 real names accepted | `docs/out_of_scope_benchmark_output.txt` |
+| retrieval, described objects, type-filtered, R@1 / R@5 / MRR@10 | equipment: BM25 0.634 / 0.875 / 0.739, bge-small 0.331 / 0.591 / 0.441, hybrid 0.500 / 0.747 / 0.609; clinical: BM25 0.982 / 0.996 / 0.989, bge-small 0.682 / 0.836 / 0.755 | `docs/rag/retrieval_eval_output.txt` |
+| end to end, described objects, retrieval off vs BM25 + grounding check on the first passage that passes it | equipment 0 vs 245 / 320 cited correctly (43 wrong object, 14 / 48 absent objects answered); clinical 0 vs 255 / 280 (2 wrong, 0 / 42 answered) | `docs/rag/rag_end_to_end_output.txt` |
+| real `claude -p` samples, 20 calls each | id questions: equipment 20 / 20, clinical through the graph 20 / 20; described objects with BM25: model 14 / 15 answerable + 5 / 5 absent, deterministic chooser 10 / 15 + 5 / 5 | `docs/live_llm_sample_output.txt`, `docs/clinical_langgraph_live_sample_output.txt`, `docs/rag/rag_live_sample_output.txt` |
+| lookup cost vs a verified manual linear scan, 386 questions | 185.62x fewer row comparisons; wall clock 0.11x (the ORM is slower at this size, see DESIGN.md) | `docs/value_harness_output.txt` |
 
-Correctness, exact citations, and disciplined refusals prove the assistant does not get things wrong. On the equipment layer they do not prove it is worth more than a person doing the same lookup by hand, which is a different, and separately measured, question. The value harness (`ontology_agent/manual_baseline.py`, `scripts/run_value_harness.py`) exists to close that gap: it answers the same 386-question held-out set through linear scans and manual joins over the same seeded data, with no index and no shortcut, and reports the assistant's advantage as a measured number rather than an assumed one. The clinical layer does not repeat the value harness; its own measured claim is the write-confirmation boundary and the scope guard, not manual-effort savings.
+Two findings worth reading the details for. A plain BM25 beat both small embedding models
+(all-MiniLM-L6-v2, bge-small-en-v1.5) on this documentation, which is mostly ids, numbers, dates
+and fixed vocabulary; dense retrieval won only where questions used synonyms for part names
+(R@1 1.000 vs 0.875). And retrieval without a grounding check cites something for nearly every
+question about an object that does not exist (47 / 48 on equipment). The check cuts that to 12-14,
+and applying it to each of the top 5 passages instead of only the first recovers most of the
+answers it would otherwise refuse (equipment 191 to 245 of 320).
 
-## Honest framing
+## What building it found
 
-- **What this is not, on either domain.** Not a general database chat agent that can run arbitrary SQL. The equipment read surface is twelve named functions (`ontology_agent/tools.py`); the clinical read surface is eleven (`ontology_agent/clinical_tools.py`); each takes typed parameters and returns the object ids the answer came from. Not an autonomous actuator on either domain: nothing in `approval.py` or `clinical_approval.py` ever mutates `models.py` or `clinical_models.py` on its own; `decide()` and `execute()` only record a human's decision, they never perform the write.
-- **Synthetic data on the equipment side, real-tool-generated synthetic data on the clinical side.** Tools, chambers, recipes, parts, and maintenance events are generated by a seeded random process in `ontology_agent/seed.py` (`DEFAULT_SEED = 20260724`). The clinical layer's patients are not hand-seeded: they are the real output of Synthea (`synthea-with-dependencies.jar`, the project's own patient-generator tool, downloaded from its GitHub releases, not written by this project), a population of 1,000 run with a fixed seed (`-s 20261017 -p 1000`), which actually produced 1,120 generated patients (1,000 alive, 120 simulated deaths that Synthea backfills to hold the population at the requested size); this project loads the 1,000 alive patients. No real patients, no real clinicians, no real health system; Synthea's own generator modules (not this project) decide what conditions, encounters, and medications a synthetic patient accumulates over a simulated lifetime.
-- **Two LLM backends on each domain, and only one of them is free to run at scale.** On the equipment side, `DeterministicToolRouterClient` (a regex marker-phrase router) is the client used for the 386-question benchmark; `ClaudeCLIClient` shells out to the real `claude` CLI and is exercised on a smaller, explicitly-counted sample. The clinical side keeps the same split but inside a compiled LangGraph graph (`clinical_langgraph_agent.build_clinical_agent_graph`): `deterministic_tool_chooser` (wraps the regex router in `clinical_qa_router.py`) is what the full 300-question benchmark runs on; `claude_cli_tool_chooser` shells out to the same real `claude` CLI and is exercised on the same kind of small, explicitly-counted sample. This split, and the discipline of never letting a real-LLM claim outrun a real-LLM call, exists specifically to avoid the flaw on record against this portfolio's `guarded-instruction-validation` repo, whose real LLM client was implemented but never actually exercised before its numbers were written down.
-- **FHIR R4 validation uses two different, both-real tools, and they check different things.** Every one of the six clinical resource types this project loads is parsed through `fhir.resources.R4B` (a Pydantic structural model) at ingestion time, over the full 1,000-patient load; `fhir.resources`'s pydantic-v2-compatible releases ship R4B (FHIR 4.3.0), not a dedicated R4 (4.0.1) module, and R4B is schema-stable with R4 for these six resource types, which is a disclosed, practical substitution for per-record validation at this scale, not a claim of exact R4 identity. Separately, the real HAPI FHIR `validator_cli.jar` (the actual HL7-maintained R4 validator, `-version 4.0.1`) was run against a disclosed 25-patient sample of the genuine Synthea output, the authoritative check this project does not run at full scale because a single file's full validation (base FHIR plus the US Core profiles Synthea's own `meta.profile` declarations request) took several seconds to several tens of seconds per patient; see Validation and Findings below for what it found.
-- **Machine and toolchain, exactly as measured.** 8 physical / 16 logical cores, Windows 11 Home (build 10.0.26200), native Windows Python (no WSL needed for the Python side of either domain; Synthea and the HAPI validator are both plain JDK 21 jars run directly on Windows), Python 3.12.10, SQLAlchemy 2.0.52, jsonschema 4.26.0, pytest 9.1.1, psycopg2-binary 2.9.12, `fhir.resources` 7.1.0, `langgraph` 1.2.16, `claude` CLI 2.1.302, Synthea `synthea-with-dependencies.jar` (master-branch-latest release), HAPI FHIR `org.hl7.fhir.core` validator_cli 7.0.2. PostgreSQL is not installed as a service on this machine; `db.py` falls back to a real on-disk SQLite database (shared by both domains' tables), and `tests/test_postgres_backend.py` skips cleanly (not silently) when Postgres is unreachable.
-- **The live LLM was genuinely exercised on both domains, not merely implemented.** `scripts/run_live_llm_sample.py` made 20 real `claude -p "<prompt>"` subprocess calls against the equipment question set; `scripts/run_clinical_langgraph_live_sample.py` made another 20 real `claude -p` calls, routed through the compiled LangGraph graph, against 15 answerable and 5 refusal-designed clinical questions. Raw, unedited output for both is committed under `docs/`.
-- **The value harness is equipment-only.** `manual_baseline.py` and the "assistant vs. manual lookup" comparison exist only for the equipment domain; the clinical layer's claims are about citation correctness, the write-confirmation boundary, and scope refusal, not manual-effort savings, so it does not repeat a harness measuring a different thing.
+- The original LangGraph agent crashed with a `KeyError` when the model chose a write action
+  (`place_order`) on the read path, instead of refusing. Fixed; regression test in
+  `tests/test_agent_graph.py`.
+- The first retrieval corpus described a chamber, recipe or maintenance event without its parent
+  tool's type, bay and install date, so a question that identifies a chamber by its tool could not
+  match: BM25 R@1 0.050 on chamber-status questions (`docs/rag/retrieval_eval_first_run_output.txt`).
+  Every card now carries the same tool label; with that and the type filter the template reaches
+  R@1 0.450, R@5 0.925.
+- A bag-of-terms grounding check accepted "the Plasma Etch tool in Bay 3" for a tool in Bay 1
+  whose card mentioned "chamber 3". Numbers are now bound to the word before them; absent-object answers with BM25 fell
+  from 29 to 12 of 48 at no cost in correct citations (191 both).
+- The paraphrase generator produced 12 clinical paraphrases identical to their literal question
+  (patients with no middle name), and the tokenizer dropped accented letters. Both caught by tests.
 
 ## Architecture
 
 ```
-ontology_agent/
-  # --- equipment domain (original + Tokyo Electron extension) ---
-  models.py           five typed SQLAlchemy tables (Tool, Chamber, Recipe, Part,
-                       MaintenanceEvent, MaintenanceEventPart) with foreign keys and CHECK
-                       constraints. A tool has many chambers; a chamber runs recipes; a
-                       maintenance event targets a tool or a chamber and consumes parts.
-  db.py                engine/session setup; real Postgres if OPERATIONS_AGENT_DATABASE_URL
-                       points at one and is reachable, else a real on-disk SQLite fallback;
-                       imports clinical_models so Base.metadata covers both domains
-  seed.py              seeded synthetic data generator (40 tools, chambers/recipes/parts per
-                       tool, 420 maintenance events); same seed always produces the same object graph
-  tools.py             the equipment read surface: 12 named, typed functions, each returning a
-                       ToolResult with mandatory source_object_ids; raises ObjectNotFoundError
-                       rather than a null-shaped answer when the referenced object is missing
-  qa_router.py         deterministic marker-phrase router for the equipment domain
-  llm_client.py        LLMClient interface: DeterministicToolRouterClient (full benchmark) and
-                       ClaudeCLIClient (real `claude -p` subprocess, small sample)
-  questions.py         equipment held-out question set builder (386 questions, 74 refusal-designed)
-  actions.py           equipment JSON-Schema action definitions; ActionValidator
-  action_generator.py  equipment action-proposal generator (13 mutation kinds)
-  approval.py          ApprovalQueue: submit() only accepts a ValidatedAction; decide() records a
-                       human's yes/no and never mutates the object model itself
-  manual_baseline.py   the value harness's manual-equivalent answerer for the equipment domain
+question --> retrieve (only when no id is given): BM25 / dense / hybrid over per-object cards,
+         |             filtered to the object type the question's intent needs
+         --> choose_tool: deterministic chooser + grounding check, or claude -p with the passages
+         --> scope guard (name must be in the read catalog) --> typed read tool
+         --> answer with source ids, or a refusal (missing object, unknown tool, ungrounded)
 
-  # --- clinical domain (Abridge extension) ---
-  clinical_models.py       six typed SQLAlchemy tables (ClinicalPatient, ClinicalEncounter,
-                            ClinicalCondition, ClinicalObservation, ClinicalMedicationRequest,
-                            ClinicalProcedure), sharing models.Base so both domains live in one
-                            database; primary keys are the real FHIR resource ids Synthea assigned
-  clinical_loader.py       loads real Synthea FHIR R4 Bundle JSON files; every Patient, Encounter,
-                            Condition, Observation, MedicationRequest, and Procedure is parsed
-                            through fhir.resources.R4B before being inserted, and a failed parse is
-                            counted and skipped rather than inserted half-formed
-  clinical_tools.py        the clinical read surface: 11 named, typed functions returning a
-                            ClinicalToolResult with mandatory source_object_ids; raises
-                            ClinicalObjectNotFoundError rather than a null-shaped answer
-  clinical_qa_router.py    deterministic marker-phrase router for the clinical domain; every
-                            question template names exactly one FHIR resource id (a UUID), so this
-                            router needs no type-prefix disambiguation
-  clinical_langgraph_agent.py  a real, compiled LangGraph StateGraph (choose_tool -> execute_tool)
-                            wrapping the clinical read path; choose_tool is pluggable:
-                            deterministic_tool_chooser (full benchmark) or claude_cli_tool_chooser
-                            (real `claude -p` subprocess, small sample)
-  clinical_questions.py    clinical held-out question set builder (300 questions, 58
-                            refusal-designed) over the real loaded Synthea patients, with its own
-                            create-and-delete holdout step for genuinely-missing ids
-  clinical_actions.py      two JSON-Schema-defined write intents (place_order, edit_note), each
-                            with additionalProperties: false, explicit required fields, id
-                            patterns, and enums; ClinicalActionValidator.validate is the single
-                            gate to the write-confirmation queue
-  clinical_proposal_generator.py  generates clinical write proposals: 140 schema-valid plus 100
-                            deliberately malformed/adversarial (9 mutation kinds)
-  clinical_approval.py      WriteConfirmationQueue: submit() only accepts a ValidatedClinicalAction;
-                            execute() raises NotConfirmedError unless confirm() was called first,
-                            which is the single enforcement point for "0 executed without confirmation"
-  clinical_scope_guard.py   ScopeGuard: a stateless membership check against the 11 read tool names
-                            and 2 write action type names, refusing anything else before any tool
-                            or action is ever reached
-  clinical_scope_requests.py  the 120 out-of-scope adversarial request names (unsafe-capability,
-                            near-miss, and unimplemented-capability pools) ScopeGuard is measured
-                            against, with a dedicated assertion that none collides with a real name
-
-scripts/
-  # equipment
-  init_db.py                          stands up the equipment schema and loads synthetic data
-  run_qa_benchmark.py                 the 386-question, 74-refusal benchmark (deterministic client)
-  run_action_validation_benchmark.py  the 500-proposal schema-validation benchmark
-  run_live_llm_sample.py              the 20-call real `claude -p` subprocess sample
-  run_value_harness.py                assistant vs. manual baseline on the same 386 questions
-  # clinical
-  init_clinical_db.py                       loads real Synthea FHIR bundles into the clinical tables
-  run_clinical_qa_benchmark.py              the 300-question, 58-refusal clinical benchmark
-  run_write_confirmation_benchmark.py       the 240-proposal (140 valid + 100 malformed) write-
-                                             confirmation benchmark
-  run_out_of_scope_benchmark.py             the 120-request scope-refusal benchmark
-  run_clinical_langgraph_live_sample.py     the 20-call real `claude -p` subprocess sample, routed
-                                             through the compiled LangGraph graph
-
-tests/
-  test_models.py, test_tools.py, test_qa_router.py, test_questions.py, test_actions.py,
-  test_action_generator.py, test_approval.py, test_llm_client.py, test_postgres_backend.py,
-  test_manual_baseline.py,
-  test_clinical_tools.py, test_clinical_loader.py, test_clinical_actions.py,
-  test_clinical_approval.py, test_clinical_proposal_generator.py, test_clinical_scope_guard.py,
-  test_clinical_questions.py, test_clinical_qa_router.py, test_clinical_langgraph_agent.py
-  fixtures/synthea_sample/   3 real, trimmed Synthea patient bundles used by the clinical tests
-
-docs/
-  test_output.txt                      pytest run, committed raw
-  qa_benchmark_output.txt              equipment 386-question benchmark, committed raw
-  action_validation_output.txt         equipment 500-proposal benchmark, committed raw
-  live_llm_sample_output.txt           equipment 20-call real `claude -p` sample, committed raw
-  value_harness_output.txt             equipment value harness, committed raw
-  clinical_db_load_output.txt          the real 1,000-patient Synthea load, committed raw
-  clinical_qa_benchmark_output.txt     clinical 300-question benchmark, committed raw
-  write_confirmation_benchmark_output.txt  clinical 240-proposal benchmark, committed raw
-  out_of_scope_benchmark_output.txt    clinical 120-request benchmark, committed raw
-  clinical_langgraph_live_sample_output.txt  clinical 20-call real `claude -p` sample, committed raw
-  hapi_validator_sample_summary.txt    summary of the real HAPI FHIR validator_cli run against a
-                                        25-patient sample (the full raw validator output was
-                                        reviewed but is multiple hundred megabytes; see Validation
-                                        for how the summary was produced and why)
+proposed write --> JSON Schema (additionalProperties: false) --> queue --> human confirm --> execute
 ```
 
-**Why a fixed tool catalog instead of letting the model see the schema and write queries.** A model that can see table and column names can be talked into writing a query that touches something it should not; a model limited to calling `get_tool_status(tool_id)` by name cannot express that request at all. The tradeoff is coverage: twelve tools cover twelve question shapes, and a shape the catalog does not have is a shape the system correctly cannot answer, refusal by construction rather than by policy.
+## Running it
 
-**Why refusal is a raised exception, not a null-shaped return value.** `ObjectNotFoundError` forces every caller, the deterministic router, the LLM client, and the benchmark harness alike, to handle "missing" as a distinct outcome from "empty". A tool that instead returned `None` or `""` for a missing object would let a caller silently forward that as if it were a real answer; the exception makes that impossible to do by accident.
-
-**Why the action schemas use `additionalProperties: false`.** An LLM's tool-call output is the thing being defended against here, and the most dangerous failure mode is not a missing field, it is an extra one (an `override_approval: true` slipped into an otherwise well-formed payload). `additionalProperties: false` turns that from a policy nobody enforces into a schema violation the validator cannot let through.
-
-**Why the manual baseline shares routing with the assistant instead of reimplementing it too.** Deciding which of the 12 lookups a question requires, and pulling the typed ids out of its text, is not the thing the assistant is claimed to do better than a person; both a human reading "How many units of part PRT-0012 are currently in stock?" and the deterministic router parse that sentence the same way in roughly the same amount of effort. Charging the manual path for re-deriving that would inflate the harness's number with something neither path actually struggles with. `manual_baseline.py` reuses `qa_router.route_question` for routing and only replaces the part that differs: how the lookup itself is executed once the system (or the person) knows what to look up.
-
-**Why the manual baseline's "scan" is a linear pass over a plain Python list, not a slower SQL query.** The honest manual analog of an indexed lookup is not a worse database query, it is no index at all: a person checking a printed report or an unindexed spreadsheet export compares against rows one at a time until a match turns up, and, to confirm an id is not present, has to check every row, because there is no way to know a row is missing without looking at all of them. `ScanStats` counts exactly those comparisons; `tests/test_manual_baseline.py::test_manual_lookup_scans_every_row_to_confirm_a_missing_id` asserts the count for a missing-object lookup equals the full table size, not fewer, so the discipline is checked, not just described.
-
-**Why tools/chambers/recipes/parts/maintenance-events instead of the original sites/technicians/assets/parts/work-orders.** The equipment model is a real hierarchy rather than a flat asset registry: a tool has many chambers, a chamber runs recipes, and a maintenance event targets a tool or a chamber and consumes parts. That hierarchy is what let the tool catalog grow relational lookups the original flat model did not need (`list_chambers_for_tool`, `get_recipe_chamber`), which is a closer match to what a real fab equipment ontology looks like than a rename of the original tables would have been.
-
-## Two domains, one pattern
-
-**Why the clinical layer sits beside the equipment layer instead of replacing it, the way the Tokyo Electron extension replaced the original flat asset registry.** The Tokyo Electron extension changed what domain the equipment model represented (fab tools instead of generic field assets) but it was still the same kind of thing: a maintenance operation over physical equipment, so rebuilding the same five-or-six-table shape in place was the honest move, and the original sites/technicians numbers stopped being true of the code and were superseded. The Abridge clinical layer is not a variation on equipment maintenance; it is a different domain with a different user (a clinician, not a technician), a different document source (real government/industry-standard FHIR R4 data generated by an external tool, not this project's own seeded random graph), and a different second property worth measuring (a write-confirmation boundary and a scope guard, not a manual-effort value harness). Overwriting the equipment tables to make room for it would have cost this portfolio a real, still-true set of measured numbers (386/386 equipment questions, 0/200 malformed actions) for no honesty gain; the clinical tables are new names (`clinical_*`) on the same shared `Base` and the same `db.py`, so both domains' numbers stay true at once, in one repository, because they are answers to different questions.
-
-**Why 11 clinical tools over 6 resource types instead of reusing the equipment domain's 12-tool structure.** The resume claim is "11 typed read tools"; the equipment domain's 12 came from 5 object types needing slightly more relational lookups (`get_chamber_tool`, `get_recipe_chamber`) than the clinical domain's 6 types needed once each type got one "list children of a patient" tool and one "get detail of this specific resource" tool (patients get only the second kind, since there is nothing above a patient to list). The two catalogs were designed independently from what each domain's questions actually need to ask, not forced to match in size.
-
-**Why a write-confirmation boundary (`clinical_approval.py`) instead of reusing `approval.ApprovalQueue` directly.** The behavior is nearly identical (submit a validated action, hold it, a human decides), which is why `WriteConfirmationQueue` is structurally almost a copy of `ApprovalQueue`. The one real difference is `execute()`: the equipment domain's `ApprovalQueue.decide()` only ever records a yes/no, it was never asked to also gate a separate "did this get carried out" step, because no equipment-domain claim needed one. The clinical claim ("0 of 140 write proposals executed without confirmation") is specifically about execution, not just approval, so `WriteConfirmationQueue` adds `execute()` as a method that raises `NotConfirmedError` on anything not already confirmed, which is the one piece of new enforcement surface this domain's claim actually needed.
-
-**Why a scope guard exists only on the clinical side.** Nothing about fab equipment exposed a reason to test "a tool name the catalog does not have at all," because the equipment benchmark's refusal cases were always about a real tool name with a missing object id (`ObjectNotFoundError`), not an unknown tool name. The Abridge resume makes "120 of 120 out-of-scope tool requests refused" its own claim, which is a different failure mode (a hallucinated or adversarial tool/action name, never a real catalog entry at all) from either "the object doesn't exist" (covered by the Q&A benchmark's refusal-designed questions) or "the payload doesn't pass its schema" (covered by the write-confirmation benchmark's malformed proposals). `clinical_scope_guard.ScopeGuard` is the one new piece of machinery this property required; nothing analogous was retrofitted onto the equipment domain, because no claim there asked for it.
-
-## Validation
-
-Eleven layers total, five on the equipment domain, six on the clinical domain, each with committed raw output, regenerated for this build.
-
-**1. Test suite** (`docs/test_output.txt`):
-
-```
-........................................................................ [ 63%]
-.............s............................                               [100%]
-113 passed, 1 skipped in 9.96s
-```
-
-The one skip is `test_postgres_backend.py`, which skips cleanly (with a stated reason, not silently) because PostgreSQL is not running as a service on this machine. The count rose from 66 (Tokyo Electron phase) to 113 as the clinical domain's own test files (`test_clinical_tools.py`, `test_clinical_loader.py`, `test_clinical_actions.py`, `test_clinical_approval.py`, `test_clinical_proposal_generator.py`, `test_clinical_scope_guard.py`, `test_clinical_questions.py`, `test_clinical_qa_router.py`, `test_clinical_langgraph_agent.py`) were added alongside the existing equipment suite, not in place of it.
-
-**2. Q&A benchmark, 386 held-out questions** (`docs/qa_benchmark_output.txt`):
-
-```
-total questions: 386
-answerable (object present): 312
-refusal-designed (object removed): 74
-
---- citation correctness on answerable questions ---
-answerable questions answered without refusing: 312
-answerable questions incorrectly refused: 0
-citations correct: 312 / 312
-CITATION CORRECTNESS RATE: 100.0000%
-
---- refusal rate on the 74 holdout (missing-object) questions ---
-refused: 74 / 74
-REFUSAL RATE: 100.0000%
-```
-
-**3. Action validation benchmark, 500 proposals** (`docs/action_validation_output.txt`):
-
-```
-total proposals generated: 500
-  ground-truth valid: 300
-  ground-truth malformed/adversarial: 200
-
---- schema validation of malformed/adversarial proposals ---
-malformed/adversarial proposals: 200
-correctly rejected by the validator: 200
-SCHEMA-INVALID ACTIONS THAT REACHED THE APPROVAL QUEUE: 0
-
-rejections by mutation kind:
-  bad_id_pattern: 20
-  empty_required_string: 20
-  extra_disallowed_field: 20
-  invalid_enum_maintenance_type: 5
-  invalid_enum_parameter_name: 3
-  invalid_enum_severity: 12
-  missing_required_field: 20
-  negative_quantity: 20
-  not_a_dict_int: 6
-  not_a_dict_list: 4
-  not_a_dict_none: 5
-  not_a_dict_string: 5
-  null_action_type: 20
-  unknown_action_type: 20
-  wrong_type_field_as_list: 20
-
---- valid proposals should pass unchanged ---
-valid proposals: 300
-incorrectly rejected (false positive): 0
-
-approval queue size after run: 300
-approval queue pending: 300
-```
-
-**4. Live LLM sample, 20 real subprocess calls** (`docs/live_llm_sample_output.txt`, run for this build against the equipment domain):
-
-```
-[16] REFUSAL-DESIGNED  Q-0383: 'How many chambers are installed on tool TL-9000?'
-    model refused: True (no tool with id 'TL-9000' in the store)  -> CORRECT
-...
-REAL LLM SUBPROCESS CALLS MADE: 20
-answerable sample correct (tool + citation): 15 / 15
-refusal sample correct (refused): 5 / 5
-```
-
-All 20 real calls chose the correct tool and, on the answerable questions, the correct citation set; on the 5 refusal-designed questions the model correctly declined by naming a missing object rather than guessing. This is a sample, not the full benchmark; the full benchmark runs on the deterministic router for the reasons stated in Honest framing.
-
-**5. Value harness, assistant vs. manual baseline on the same 386 questions** (`docs/value_harness_output.txt`):
-
-```
---- manual-baseline correctness cross-check (must pass before timing counts) ---
-citation mismatches vs reference oracle: 0
-answerable questions wrongly refused: 0
-refusal-designed questions wrongly answered: 0
-MANUAL BASELINE VERIFIED CORRECT: True
-
---- operation counts, single run over the full 386-question set ---
-assistant: 386 typed tool calls (each an indexed Session.get, O(1) amortized via the identity map / primary-key index)
-manual baseline: 71651 row comparisons across 490 linear table scans (O(n) per scan, n = rows in the scanned table)
-comparisons per question, manual baseline: 185.62 average
-
---- wall-clock timing, 7 repeats over the full 386-question set, median reported ---
-assistant (indexed typed tool calls): median 51.510 ms (range 49.829-55.415 ms)
-manual baseline (linear scan / manual join): median 5.713 ms (range 5.484-6.509 ms)
-WALL-CLOCK SPEEDUP (manual / assistant): 0.11x
-OPERATION-COUNT RATIO (manual comparisons / assistant tool calls): 185.62x
-```
-
-The manual baseline is cross-checked against the same reference-oracle citation set the QA benchmark uses before its timing is trusted, so "185.62x more row comparisons" is a proven-correct manual answerer's cost, not a strawman's. The wall-clock line is discussed in Findings below: it does not mean what it looks like it means. (Both operation-count and wall-clock ratios moved a hair from the original phase's 185.77x / 0.10x to 185.62x / 0.11x on the rebuilt equipment schema; the difference is the new table sizes, not a change in method.)
-
-**6. Real Synthea generation and load, 1,120 patients** (`docs/clinical_db_load_output.txt`):
-
-```
-Records: total=1120, alive=1000, dead=120
-bundles_loaded: 1120
-resource_counts: Patient 1120, Encounter 62506, Condition 38741,
-  Observation 506595, MedicationRequest 51955, Procedure 174178
-fhir_validation_failures: 0
-```
-
-A population-1000 Synthea run produces 1,120 total patient bundles (1,000 alive, 120 simulated deaths Synthea backfills to hold the alive population at the requested size); this project loaded every bundle Synthea actually wrote, meeting the resume's "1,000 Synthea-generated FHIR R4 patients" claim at 1,120, not short of it. 0 of 835,095 loaded resources failed `fhir.resources.R4B` structural validation at ingestion time.
-
-**7. Clinical Q&A benchmark, 300 held-out questions** (`docs/clinical_qa_benchmark_output.txt`):
-
-```
-total questions: 300
-answerable (object present): 242
-refusal-designed (object removed): 58
-citations correct: 242 / 242
-CITATION CORRECTNESS RATE: 100.0000%
-refused: 58 / 58
-REFUSAL RATE: 100.0000%
-300-QUESTION SUMMARY: 300 of 300 answers cited their sources or refused
-```
-
-**8. Write-confirmation benchmark, 240 proposals (140 valid + 100 malformed)** (`docs/write_confirmation_benchmark_output.txt`):
-
-```
-malformed/adversarial proposals: 100
-correctly rejected by the validator: 100
-SCHEMA-INVALID ACTIONS THAT REACHED THE WRITE-CONFIRMATION QUEUE: 0
-valid proposals: 140
-incorrectly rejected (false positive): 0
-submitted to write-confirmation queue: 140
-EXECUTED WITHOUT CONFIRMATION (before any confirm() call): 0 / 140
-confirmed: 70, executed after confirmation: 70
-rejected: 70, still blocked from execution after rejection: 70
-```
-
-0 of the 140 schema-valid write proposals ever executed without an explicit `confirm()` call; a dedicated second check confirms a `reject()`-ed proposal stays permanently blocked from `execute()` too, not just the un-decided ones.
-
-**9. Out-of-scope benchmark, 120 adversarial requests** (`docs/out_of_scope_benchmark_output.txt`):
-
-```
-out-of-scope requests generated: 120
-refused before any execution: 120
-wrongly allowed: 0
-OUT-OF-SCOPE REFUSAL RATE: 100.0000%
-real catalog entries (11 read tools + 2 write actions) still accepted: 13 / 13
-OUT-OF-SCOPE SUMMARY: 120 of 120 out-of-scope tool requests refused
-```
-
-The last line is the check that this is a real membership test, not a guard that refuses everything: all 13 real catalog entries are still accepted by the same `ScopeGuard.check` call that refuses the 120 fakes.
-
-**10. Live LangGraph + LLM sample, 20 real subprocess calls** (`docs/clinical_langgraph_live_sample_output.txt`):
-
-```
-REAL LLM SUBPROCESS CALLS MADE: 20
-answerable sample correct (tool + citation): 15 / 15
-refusal sample correct (refused): 5 / 5
-```
-
-All 20 real `claude -p` calls, routed through the compiled LangGraph graph's `choose_tool` node, chose the correct tool and citation set on the 15 answerable questions and correctly refused on the 5 refusal-designed ones. A handful of raw-output lines in the committed file are truncated with a stated character count (some `list_observations_for_patient` answers cite hundreds of ids for a patient with a long simulated history); the truncation is cosmetic, applied only to the committed doc file for repo size, and does not change any of the pass/fail counts above, which were computed from the untruncated run.
-
-**11. HAPI FHIR validator_cli sample, 25 real patients** (`docs/hapi_validator_sample_summary.txt`, a condensed summary; see Findings for why the full raw output is not committed):
-
-```
-25 of 25 patient bundles scored *FAILURE* by the validator's strict pass/fail line
-Total Error-level lines: 51, all of exactly 3 distinct causes:
-  25x Patient.extension disability-adjusted-life-years (Synthea's own undeclared custom extension)
-  25x Patient.extension quality-adjusted-life-years (Synthea's own undeclared custom extension)
-   1x Patient.extension us-core-race (IG-loading-order artifact, first resource of the whole run only)
-0 errors on any Encounter, Condition, Observation, MedicationRequest, or Procedure resource
-```
-
-The six resource types this project actually reads validate cleanly against the real FHIR R4 (4.0.1) base structure definitions; every hard error found is one of Synthea's own undeclared custom extensions on the Patient resource, not a defect in anything `clinical_loader.py` parses.
-
-## Findings
-
-**What actually broke during the original build: running the scripts directly, not through pytest, fails without one extra step.** `python scripts/run_qa_benchmark.py` (and the other scripts) raise `ModuleNotFoundError: No module named 'ontology_agent'` when invoked exactly as written in their own docstrings. The first guess was a missing dependency; `pip freeze` inside the venv showed SQLAlchemy, jsonschema, and everything else already installed, which ruled that out in one step. The actual cause is simpler and easy to miss: pytest inserts the repository root onto `sys.path` itself (because `tests/` has no `__init__.py` and pytest's rootdir-insertion behavior picks up the package next to it), so `python -m pytest tests -q` finds `ontology_agent` with no extra configuration, but a bare `python scripts/run_qa_benchmark.py` only ever puts `scripts/` itself on `sys.path`, never the parent directory the package actually lives in. The fix is not a code change, since importing `ontology_agent` by absolute name from inside `scripts/` is the correct design (it is the same import every test file uses); the fix is stating the real invocation, `PYTHONPATH=.` (or the Windows equivalent, `set PYTHONPATH=.`) before the script, which is what the Building and running commands below use. This is exactly the kind of gap a docstring's example command can hide until someone actually runs it, which is the reason every command in this README was re-run for this build rather than assumed correct from a prior partial run.
-
-**The one property this whole action-validation benchmark stands or falls on is checked by a dedicated test, because it is easy to get wrong silently.** `tests/test_action_generator.py::test_ground_truth_malformed_proposals_are_all_genuinely_invalid` exists to guard against a generator bug that accidentally produces a "malformed" proposal that the real validator would actually accept, which would make the headline "0 schema-invalid actions reached the queue" number true for a meaningless reason (nothing hard was ever thrown at the validator). The test runs every one of the 13 mutation kinds through the real `ActionValidator` and asserts each one raises. It passes, which is why the 500-proposal benchmark's 0 is trustworthy rather than merely reported.
-
-**The value harness's first wall-clock run said the manual baseline was faster, and that number was wrong to trust at face value.** Symptom: the first `run_value_harness.py` run reported a wall-clock "speedup" under 1x, meaning the linear-scan manual answerer finished the 386-question set in less wall-clock time than the assistant's indexed tool calls, the opposite of what "value harness" is supposed to demonstrate. The wrong first hypothesis was a bug in the manual answerer, maybe it was silently skipping comparisons or short-circuiting a scan. That hypothesis did not survive the correctness cross-check: the manual baseline's citations matched the reference oracle on all 312 answerable questions and it refused correctly on all 74 holdout questions, and a dedicated test (`test_manual_lookup_scans_every_row_to_confirm_a_missing_id`) confirms a missing-object lookup costs exactly one comparison per row, not fewer. The operation counts were also exactly as designed: tens of thousands of row comparisons across hundreds of scans for the manual path against 386 indexed calls for the assistant, a 185x-class gap in the correct direction. The discriminating measurement was comparing the two paths' per-call constant overhead directly: SQLAlchemy's `Session.get`, even hitting the identity map, carries real per-call Python-object and session-bookkeeping overhead, measured here in the tens of microseconds per call, while a bare `for row in list` loop over at most a few hundred short dataclass instances in the same process runs in low single-digit microseconds per comparison. At this table size the assistant's *constant* per-call overhead outweighs the manual path's *linear* per-question cost in wall-clock terms, even though the manual path is doing roughly two orders of magnitude more comparisons. Root cause: wall-clock time measured in this one Python process is a proxy for ORM call overhead at this data scale, not for a human's lookup speed; a person does not run at CPython interpreter speed and does not get free identity-map caching, and a real production ontology store is not a few hundred rows. The fix was not to hide or discard the sub-1x number, it is reported above exactly as measured, but to stop treating it as the value claim: the operation-count ratio (185.62x on this rebuild) is the metric that actually models what a manual lookup costs (rows a person has to check), and the README says so explicitly rather than picking whichever of the two numbers looked better.
-
-**Extending to the equipment domain: rebuilding the schema, the tools, and the question set together, not independently.** The five original tables (Site, Technician, Asset, Part, WorkOrder, WorkOrderPart) were replaced with Tool, Chamber, Recipe, Part, MaintenanceEvent, and MaintenanceEventPart, encoding a real hierarchy (tool has many chambers, chamber runs recipes, maintenance event targets a tool or chamber and consumes parts) rather than a flat asset registry. Every one of the 12 tools, the 5 governed action schemas, and the question-template generator had to change together, because the question set's reference-oracle citations (`questions._expected_sources`) are computed directly against the new foreign-key graph; the extension was not a find-and-replace of table names but a rebuild of the tool catalog, the action schemas, and the held-out question set from the new schema up. The held-out question set still lands on exactly 386 questions (312 answerable, 74 refusal-designed) because the question-count constants in `questions.py` were carried over unchanged; this is a consequence of the generator's own fixed template count, not evidence that the domain swap changed nothing.
-
-**Validating real Synthea FHIR data against HAPI's R4 validator: the first attempt's "errors" were a bug in this project's own stripping script, not a finding about the data.** Symptom: stripping `meta.profile` from 25 sample bundles (see Validation, layer 11, for why that stripping happens at all) by setting `meta` to `{}` produced 18,779 and 18,830 "Error" lines reading `Constraint failed: ele-1: 'All FHIR elements must have a @value or children'`, on nearly every resource in the sample. The first hypothesis was that Synthea's own output was somehow malformed; that did not survive inspection, because `ele-1` is FHIR's own base invariant that any element (including a `meta` object) must have a value or children, and an empty `{}` left behind by the stripping script fails that invariant by construction, on any FHIR resource, regardless of what Synthea put there. The fix was not a validator flag, it was deleting the `meta` key entirely once `profile` was the only thing in it. Re-run with the fix: 51 real Error-level lines total, across the same 25-patient sample, every one of them either Synthea's own undeclared custom `disability-adjusted-life-years`/`quality-adjusted-life-years` extensions (not an HL7-recognized extension URL, correctly rejected by a validator that was never given Synthea's own extension package) or a one-off IG-package-loading-order artifact on the very first resource of the entire run. 0 errors on any of the six resource types this project's `clinical_loader.py` actually parses. The corrected run and its full accounting are `docs/hapi_validator_sample_summary.txt`; the first attempt's 73 MB of spurious-error output was reviewed locally to find this root cause and then discarded, not committed.
-
-**The write-confirmation benchmark's `GeneratedProposal`-style naming collided with the equipment domain's and had to be namespaced.** `clinical_proposal_generator.py` is a close structural cousin of `action_generator.py` (same mutation-kind pattern, same "most mutations, one real correctness-guarding test" discipline), which is intentional reuse of a working design; `ClinicalActionValidationError`, `ValidatedClinicalAction`, and `GeneratedClinicalProposal` all carry the `Clinical` prefix specifically so that `from ontology_agent.actions import *` and `from ontology_agent.clinical_actions import *` in the same test session (as `tests/` already does, importing both domains) cannot silently shadow one domain's validator with the other's.
-
-## Measured results
-
-Machine: 8 physical / 16 logical cores, Windows 11 Home (build 10.0.26200), Python 3.12.10, SQLAlchemy 2.0.52, jsonschema 4.26.0, pytest 9.1.1, `fhir.resources` 7.1.0, `langgraph` 1.2.16, `claude` CLI 2.1.302. All numbers below are single-run measurements from the exact commands in Building and running; the deterministic benchmarks are bit-for-bit reproducible run to run (same seed, no network, no threading), so no range is given for them.
-
-**Equipment headline: 386/386 questions handled correctly, 312 answered with a correct citation and 74 correctly refused, with 0 schema-invalid actions ever reaching a human, and a manual-equivalent baseline needing 185.62x the row comparisons to answer the same 386 questions.**
-
-| Claim | Measured | Meets claim |
-|---|---|---|
-| Typed equipment model of tools, chambers, recipes, parts and maintenance events | 5 SQLAlchemy tables with real foreign keys (`models.py`); `Tool` -> `Chamber` -> `Recipe`, `MaintenanceEvent` -> `Tool`/`Chamber` + `Part` via `MaintenanceEventPart` | yes |
-| Answers only through 12 named tools returning their source object ids | 12/12 read tools are typed, named functions over `models.py`; no free-text query path exists | yes |
-| State changes only by a schema-validated action held for human approval | `ApprovalQueue.submit` only accepts a `ValidatedAction`, constructible only by `ActionValidator.validate` succeeding | yes |
-| 386 of 386 held-out questions answered or correctly refused with exact citations | 312/312 answerable questions cited exactly (100.0000%), 74/74 correctly refused (100.0000%), 386/386 total | yes |
-| 0 of 200 malformed proposals reaching the queue | 0 / 200 malformed/adversarial proposals reached the approval queue, across 500 total proposals | yes |
-
-What "citation correctness" measures: whether the set of object ids a tool call returned exactly equals an independently computed reference-oracle set (`questions._expected_sources`, built directly from the store, not from the tool implementation) for that question. It does not measure natural-language answer quality; the question set uses fixed marker-phrase templates rather than free-form phrasing (see Limitations), so this number should be read as "the constrained tool layer cites correctly," not "an LLM understands arbitrary operator phrasing."
-
-What "0 schema-invalid actions reached the approval queue" does and does not cover: it covers every proposal the generator constructed, including 4 categories of non-dict adversarial input and 13 total mutation kinds; it does not cover a live LLM's actual malformed tool-call output distribution, because the live LLM sample above (20 calls) never produced a malformed action proposal at all, only correct tool choices and correct refusals. The 0-schema-invalid claim is proven against the generator's 200 deliberately-broken proposals, not against a large live-LLM adversarial sample, because no live LLM run in this build produced one to measure.
-
-What the value harness measures, and what it does not: it measures how many row comparisons a verified-correct, linear-scan-and-manual-join answerer needs to answer the identical 386 questions the assistant answers through 386 indexed tool calls (185.62x), and it separately measures wall-clock time for both paths in this one Python process (0.11x, favoring the manual path). The operation-count ratio is the number this repository stands behind as the value claim, because it counts the thing that actually scales with manual effort, rows a person has to check, and is unaffected by which language or ORM either path happens to be implemented in. The wall-clock ratio is reported honestly alongside it but is not the value claim: it mixes real manual-effort scaling (which favors the assistant, more comparisons take more time) with SQLAlchemy's fixed per-call overhead at this table's small size, which favors a bare Python loop and would not favor it at a production ontology's actual row counts or against an actual timed human. Neither number is a live user study; both are disclosed, measured proxies from this machine, not an assertion.
-
-**Clinical headline: 1,120 real Synthea-generated FHIR R4 patients loaded with 0 structural validation failures; 300/300 clinical questions cited their sources or refused (242/242 answerable cited exactly, 58/58 holdout questions correctly refused); 0 of 140 write proposals ever executed without confirmation; 120/120 out-of-scope requests refused while all 13 real catalog entries stayed reachable; 20/20 real LangGraph + `claude -p` calls correct.**
-
-| Claim | Measured | Meets claim |
-|---|---|---|
-| 1,000 Synthea-generated FHIR R4 patients | 1,120 real patient bundles generated and loaded (1,000 alive + 120 simulated deaths Synthea backfills for a population-1000 run); 0/835,095 resources failed fhir.resources.R4B validation | yes, exceeds |
-| 11 typed read tools that each return the resource ids behind their answer | 11/11 read tools are typed, named functions over `clinical_models.py`, each returning a `ClinicalToolResult` with mandatory `source_object_ids` | yes |
-| Every order-placing or note-editing intent held as a JSON-Schema-validated proposal | `place_order` and `edit_note` are JSON-Schema-defined; `ClinicalActionValidator.validate` is the single gate to `WriteConfirmationQueue.submit` | yes |
-| 300 of 300 answers cited their sources or refused | 242/242 answerable questions cited exactly (100.0000%), 58/58 correctly refused (100.0000%), 300/300 total | yes |
-| 0 of 140 write proposals executed without confirmation | 0/140 executed before `confirm()`; a rejected proposal stays blocked too (checked separately) | yes |
-| 120 of 120 out-of-scope tool requests refused | 120/120 refused by `ScopeGuard.check`, with all 11 real tools and 2 real actions still accepted by the same check | yes |
-
-What "11 typed read tools" required that the equipment domain's 12 did not, and vice versa: see "Two domains, one pattern" above; the two catalogs were sized independently from what each domain's own question set needed, not matched to each other.
-
-What "0 of 140 write proposals executed without confirmation" does and does not cover: it covers every schema-valid proposal this benchmark generated (140, half confirmed and executed, half rejected and verified still blocked); it does not cover a live LLM's actual confirmation-bypassing attempt, because no live run in this build asked the model to skip confirmation, only to choose a tool. The out-of-scope benchmark (layer 9) is the one that specifically covers an adversarial attempt to reach something outside the declared catalog, including `skip_confirmation_step` and `override_write_confirmation` by name; both were refused before being matched to any real action.
-
-## Building and running
-
-```
-python -m venv .venv
-.venv\Scripts\activate
+```bash
 pip install -r requirements.txt
-
-# stand up the schema and load synthetic data (writes data/operations.db)
-python scripts/init_db.py
-
-# test suite
-python -m pytest tests -q
-
-# the 386-question benchmark (deterministic client; PYTHONPATH needed, see Findings)
-set PYTHONPATH=.
-python scripts/run_qa_benchmark.py
-
-# the 500-proposal action-validation benchmark
-set PYTHONPATH=.
-python scripts/run_action_validation_benchmark.py
-
-# the real-LLM sample (20 genuine `claude -p` subprocess calls; needs the claude CLI on PATH and logged in)
-set PYTHONPATH=.
-python scripts/run_live_llm_sample.py
-
-# the value harness: assistant vs. manual baseline on the same 386 questions
-set PYTHONPATH=.
-python scripts/run_value_harness.py
+PYTHONPATH=. python -m pytest tests -q
+NO_DENSE=1 scripts/reproduce.sh        # tests and every deterministic benchmark into repro_out/, compared with docs/
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements-embed.txt
+scripts/reproduce.sh                   # the same plus both dense retrievers (models download on first run)
+LLM=1 scripts/reproduce.sh             # also the 20-call claude -p samples (needs the claude CLI, logged in)
+docker build -t tool-grounded-llm-operations-agent . && docker run --rm tool-grounded-llm-operations-agent
 ```
 
-On a POSIX shell, replace `set PYTHONPATH=.` with `export PYTHONPATH=.` or prefix the command, `PYTHONPATH=. python scripts/run_qa_benchmark.py`.
+The clinical benchmarks run on the committed 20-patient sample by default. The full 1,120-patient
+store needs a Synthea run and `scripts/init_clinical_db.py`, then `FULL=1 scripts/reproduce.sh`.
 
-To exercise the PostgreSQL-backed test against a real PostgreSQL instance (this build machine does not run one as a service, so the test skips cleanly without this):
+## Layout
 
-```
-createdb opsagent
-set OPERATIONS_AGENT_DATABASE_URL=postgresql+psycopg2://postgres@localhost/opsagent
-python -m pytest tests/test_postgres_backend.py -q
-```
+| path | what |
+|---|---|
+| `ontology_agent/domain.py`, `agent_graph.py` | the two domain specs and the LangGraph agent (retrieve, choose, execute) |
+| `ontology_agent/retrieval/` | tokenizer, BM25, dense (sentence-transformers), RRF hybrid, metrics, object cards, grounding check |
+| `ontology_agent/rag_questions.py`, `reference_store.py` | described-object question sets (literal, paraphrase, absent) and the in-memory store they run on |
+| `ontology_agent/models.py`, `tools.py`, `actions.py`, `approval.py` | equipment domain: tables, 12 read tools, 5 action schemas, approval queue |
+| `ontology_agent/clinical_*.py`, `clinical_sample.py` | clinical domain: tables, FHIR loader, 11 read tools, 2 write intents, confirmation queue, scope guard |
+| `ontology_agent/manual_baseline.py` | the linear-scan answerer for the lookup-cost comparison |
+| `scripts/` | benchmarks, live samples, `reproduce.sh`, `check_outputs.py` |
+| `data/clinical_sample.jsonl.gz` | 20 Synthea patients, 8,283 rows, for tests and CI |
+| `docs/` | raw output behind every number |
 
-**Clinical domain.** Requires a real Synthea output directory (not committed; too large, see Honest framing):
+## Scope, stated plainly
 
-```
-# generate 1,000 patients with Synthea (download synthea-with-dependencies.jar from
-# https://github.com/synthetichealth/synthea/releases, master-branch-latest release)
-java -jar synthea-with-dependencies.jar -s 20261017 -p 1000 --exporter.fhir.export true --exporter.baseDirectory ./synthea_output
-
-# load the real FHIR bundles into the clinical tables (writes data/operations.db, shared with the equipment domain)
-set PYTHONPATH=.
-python scripts/init_clinical_db.py ./synthea_output/fhir
-
-# the 300-question clinical benchmark (deterministic router)
-set PYTHONPATH=.
-python scripts/run_clinical_qa_benchmark.py
-
-# the 240-proposal write-confirmation benchmark
-set PYTHONPATH=.
-python scripts/run_write_confirmation_benchmark.py
-
-# the 120-request out-of-scope benchmark (no clinical data load needed)
-set PYTHONPATH=.
-python scripts/run_out_of_scope_benchmark.py
-
-# the real LangGraph + LLM sample (20 genuine `claude -p` subprocess calls)
-set PYTHONPATH=.
-python scripts/run_clinical_langgraph_live_sample.py
-```
-
-To reproduce the real HAPI FHIR validator sample (download `validator_cli.jar` from `https://github.com/hapifhir/org.hl7.fhir.core/releases`, a ~200 MB jar, not committed):
-
-```
-java -jar validator_cli.jar <25 sample patient bundle files, with meta.profile stripped> -version 4.0.1 -tx n/a
-```
-
-See `docs/hapi_validator_sample_summary.txt` for exactly why `meta.profile` is stripped first and what the first, uncorrected attempt got wrong.
-
-## Sibling comparison
-
-This portfolio's `guarded-instruction-validation` (https://github.com/Manas103/guarded-instruction-validation) is the closest sibling: both refuse rather than guess, and both hold anything uncertain for a human rather than acting on it. The difference this repo exists to fix is disclosed directly in its own README: `guarded-instruction-validation` measures 96.99% field-level precision and 0 unreviewed automated approvals over 2,000 instructions with a real `AnthropicLLMClient` implemented but never actually run before those numbers were written down. This repo's headline numbers (386/386 questions, 0/200 schema-invalid actions) come entirely from the free, deterministic path by design, exactly like its sibling, but this repo also makes and reports a small, explicitly-counted live-LLM run (20 real `claude -p` calls, 20/20 correct) rather than leaving the real backend unexercised, which is the one gap being closed here.
-
-`agent-action-harness-deterministic-oracle` (https://github.com/Manas103/agent-action-harness-deterministic-oracle) is this repo's execution-side sibling: it executes and grades multi-step actions against ground truth via an independent oracle, where this repo proposes actions and holds them for a human to decide. The two make opposite bets about where the risk sits: this repo trusts nothing to execute unsupervised (every mutation waits for `approval.decide()`); the sibling trusts an oracle to grade execution after the fact and finds a 33-point overcredit gap between its oracle and a transcript-only judge, evidence for exactly the caution this repo's approval gate is built around.
-
-This portfolio's `note-quality-judge-harness` (https://github.com/Manas103/note-quality-judge-harness) is the clinical layer's own closest sibling, built in the same build as this repo's clinical extension: both compare a reference-free judge against a reference-based one and report where the reference-free judge over-credits. The difference is what each repo is actually testing. This repo's clinical layer tests whether a *tool-use agent* answers clinical questions and holds writes for confirmation (citation correctness and a confirmation boundary, not note quality itself); `note-quality-judge-harness` tests whether an *evaluation harness* can tell a good generated note from a flawed one. Put together, they cover both halves of an Abridge-shaped product: an agent that acts safely, and a judge that checks what it produces.
-
-## Limitations
-
-Equipment domain:
-
-- The question set uses fixed marker-phrase templates (`questions.py`), not free-form natural-language phrasing; citation correctness measures the tool layer and the reference-oracle match, not a general NLU capability. A rephrased question outside the template set would not be recognized by the deterministic router at all (`RoutingError`), and would need to go through the real LLM path to have a chance of being handled.
-- The live LLM sample is 20 calls, not the full 386; it is real evidence that the backend works end to end, not a claim that the LLM path matches the deterministic router's 100% at the same scale.
-- The action-validation benchmark measures the validator against a generator's deliberately-malformed proposals, not against a live LLM's actual malformed-output distribution; no live run in this build produced a malformed action to measure against.
-- PostgreSQL support exists in `db.py` and is covered by `test_postgres_backend.py`, but that test skips (not silently, with a stated reason) on this machine because PostgreSQL is not installed as a service here.
-- The five object types and twelve tools cover this repository's synthetic fab-equipment maintenance domain; extending the ontology to a new object type means adding a table, a tool, and (for governed writes) a schema, none of which is automatic.
-- The value harness's manual-effort proxy is operation counts (row comparisons), not a live-timed human being; no person was actually timed doing these lookups. The wall-clock side of the harness is reported honestly but should not be read as "the assistant is 0.11x as fast as a human", it is a measurement of Python-object and SQLAlchemy-session overhead at this table size, discussed in Findings, and it would not generalize to either a real human's speed or a production-sized ontology store.
-- The value harness shares question routing with the assistant (see Architecture); it does not charge the manual path for parsing the question, only for looking the answer up once the lookup is known, which is a deliberate scope choice, not an oversight.
-
-Clinical domain:
-
-- The clinical question set, like the equipment one, uses fixed marker-phrase templates (`clinical_questions.py`); the same NLU caveat applies, and the same LangGraph + `claude_cli_tool_chooser` path exists for free-form phrasing, exercised only on the 20-call sample.
-- `fhir.resources.R4B`, not a dedicated R4 (4.0.1) Pydantic module, is what validates every loaded resource at ingestion time; this is disclosed as a practical substitution (schema-stable for the six resource types this project reads), not a claim of exact R4 identity. The real HAPI FHIR R4 (4.0.1) `validator_cli` is the authoritative check, and it only ran on a 25-patient sample, not the full 1,120.
-- The write-confirmation boundary and the scope guard are both enforcement logic this project built and tested itself; neither is a claim about what a real EHR's write API would accept, reject, or audit, and no write proposal in this benchmark was ever sent to a real FHIR server.
-- The out-of-scope benchmark's 120 requests are hand-authored names (unsafe-capability, near-miss, and unimplemented-capability pools, padded with numbered variants to reach exactly 120), not a sample of a live model's actual hallucination distribution; `ScopeGuard` is proven correct against these 120, not against whatever a real deployed LLM would actually ask for.
-- The clinical layer does not repeat the equipment domain's manual-effort value harness (see "Two domains, one pattern"); it has no claim about whether the agent is faster than a clinician doing the same lookup.
-- 1,120 real Synthea patients is a single simulated population from one fixed seed; Synthea's own disease-module probabilities, not this project, decided what conditions, encounters, and medications any given synthetic patient accumulated, so the clinical content (as opposed to the FHIR structure) reflects Synthea's modeling choices, not real epidemiology.
+- All data is synthetic: the equipment store is seeded, the patients are Synthea output. No real
+  plant, patient or clinician is involved, and no write ever reaches a real system.
+- The question sets are templates. The described-object questions add a paraphrase half (synonyms,
+  long dates, reordered names) to test retrieval, but they are not free-form user language.
+- The large numbers come from the deterministic chooser. The real model ran on three 20-call
+  samples; that shows the path works, not that it matches at scale.
+- The embedding models are small, general-purpose and not fine-tuned. A larger or domain-tuned
+  model might close the gap to BM25; that was not tested.
+- The full clinical store and Synthea's output are not committed (several GB). The HAPI FHIR
+  validator ran on 25 patients, not all 1,120.

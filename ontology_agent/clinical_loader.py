@@ -15,10 +15,10 @@ dedicated R4 (4.0.1) module; R4B is schema-stable with R4 for the six
 resource types this project reads (Patient, Encounter, Condition,
 Observation, MedicationRequest, Procedure did not change shape between
 the two releases), so this is a disclosed, practical substitution for
-per-record validation at the full 1,000-patient scale, not a claim of
+per-record validation at the full 1,120-patient scale, not a claim of
 exact R4 identity. The authoritative check against the real FHIR R4
 (4.0.1) definitions is the separate, genuine HAPI FHIR `validator_cli`
-run on a disclosed sample; see README, Validation.
+run on a disclosed sample; see DESIGN.md, Validation.
 """
 from __future__ import annotations
 

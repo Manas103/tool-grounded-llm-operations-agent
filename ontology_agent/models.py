@@ -6,13 +6,11 @@ touch is defined here, once. `id` columns are human-legible, prefixed,
 zero-padded strings (TL-0001, CH-00001, ...) so a citation printed in an
 answer or an action proposal is unambiguous on its own.
 
-This is the equipment domain model: a semiconductor-fab-style hierarchy
-of tools (the physical machines), chambers (a tool's process modules),
-recipes (the process programs a chamber runs), parts (consumables and
-spares), and maintenance events (work performed on a tool or a chamber
-that consumes parts). It replaces the sites/technicians/assets/parts/work
-orders model this repository originally shipped with; see README,
-"Extending the original operations agent," for what changed and why.
+This is the equipment reference domain: a manufacturing-equipment
+hierarchy of tools (the physical machines), chambers (a tool's process
+modules), recipes (the process programs a chamber runs), parts
+(consumables and spares), and maintenance events (work performed on a tool
+or a chamber that consumes parts). All of it is synthetic (`seed.py`).
 """
 from __future__ import annotations
 
@@ -42,7 +40,7 @@ class Base(DeclarativeBase):
 
 
 class Tool(Base):
-    """A physical piece of fab equipment (an etch tool, a deposition tool,
+    """A physical piece of process equipment (an etch tool, a deposition tool,
     a CMP tool, ...). The top of the hierarchy: a tool has many chambers."""
 
     __tablename__ = "tools"

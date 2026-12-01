@@ -13,3 +13,4 @@ refused: 58 / 58
 REFUSAL RATE: 100.0000%
 
 300-QUESTION SUMMARY: 300 of 300 answers cited their sources or refused
+agent graph (deterministic chooser) agrees with the router on: 300 / 300

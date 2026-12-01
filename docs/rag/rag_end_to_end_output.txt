@@ -1,0 +1,274 @@
+equipment: descriptive 160 literal + 160 paraphrase answerable, 48 absent; id-based 312 answerable + 74 refusal-designed
+clinical: descriptive 140 literal + 140 paraphrase answerable, 42 absent; id-based 242 answerable + 58 refusal-designed
+
+columns: correct citations / wrong object cited / refused, per answerable slice;
+absent: refused / answered; id-based: correct / not correct, refused / answered
+
+=== equipment ===
+retrieval off (ids only)
+  literal       0 /   0 / 160
+  paraphrase    0 /   0 / 160
+  absent      refused  48 / answered   0
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 0 / 320 (0.0%); WRONG OBJECT: 0; ABSENT ANSWERED: 0 / 48
+bm25, grounding check: off
+  literal     126 /  34 /   0
+  paraphrase   77 /  81 /   2
+  absent      refused   1 / answered  47
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 203 / 320 (63.4%); WRONG OBJECT: 115; ABSENT ANSWERED: 47 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+    e.g. absent answered: EQ-D-0044 'How many units of the pirani vacuum gauge are currently in stock?' -> cited ['PRT-0011']
+bm25, grounding check: terms
+  literal     126 /  24 /  10
+  paraphrase   65 /  62 /  33
+  absent      refused  19 / answered  29
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 191 / 320 (59.7%); WRONG OBJECT: 86; ABSENT ANSWERED: 29 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+    e.g. absent answered: EQ-D-0045 'How many units of the Magnetron Assembly are currently in stock?' -> cited ['PRT-0003']
+bm25, grounding check: terms+numbers
+  literal     126 /   1 /  33
+  paraphrase   65 /  36 /  59
+  absent      refused  36 / answered  12
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 191 / 320 (59.7%); WRONG OBJECT: 37; ABSENT ANSWERED: 12 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+    e.g. absent answered: EQ-D-0045 'How many units of the Magnetron Assembly are currently in stock?' -> cited ['PRT-0003']
+bm25, grounding check: terms+numbers, first grounded of top 5
+  literal     157 /   1 /   2
+  paraphrase   88 /  42 /  30
+  absent      refused  34 / answered  14
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 245 / 320 (76.6%); WRONG OBJECT: 43; ABSENT ANSWERED: 14 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+    e.g. absent answered: EQ-D-0045 'How many units of the Magnetron Assembly are currently in stock?' -> cited ['PRT-0003']
+dense:all-MiniLM-L6-v2, grounding check: off
+  literal      48 / 112 /   0
+  paraphrase   41 / 119 /   0
+  absent      refused   0 / answered  48
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 89 / 320 (27.8%); WRONG OBJECT: 231; ABSENT ANSWERED: 48 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0014']
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0018']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+dense:all-MiniLM-L6-v2, grounding check: terms
+  literal      48 /  13 /  99
+  paraphrase   36 /  19 / 105
+  absent      refused  37 / answered  11
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 84 / 320 (26.2%); WRONG OBJECT: 32; ABSENT ANSWERED: 11 / 48
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0018']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+    e.g. absent answered: EQ-D-0046 'How many units of the focus ring are currently in stock?' -> cited ['PRT-0008']
+dense:all-MiniLM-L6-v2, grounding check: terms+numbers
+  literal      48 /   0 / 112
+  paraphrase   36 /   2 / 122
+  absent      refused  45 / answered   3
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 84 / 320 (26.2%); WRONG OBJECT: 2; ABSENT ANSWERED: 3 / 48
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0018']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+    e.g. absent answered: EQ-D-0046 'How many units of the focus ring are currently in stock?' -> cited ['PRT-0008']
+dense:all-MiniLM-L6-v2, grounding check: terms+numbers, first grounded of top 5
+  literal      96 /   0 /  64
+  paraphrase   64 /  12 /  84
+  absent      refused  41 / answered   7
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 160 / 320 (50.0%); WRONG OBJECT: 12; ABSENT ANSWERED: 7 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0018']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+dense:bge-small-en-v1.5, grounding check: off
+  literal      62 /  98 /   0
+  paraphrase   44 / 116 /   0
+  absent      refused   0 / answered  48
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 106 / 320 (33.1%); WRONG OBJECT: 214; ABSENT ANSWERED: 48 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0008']
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0020']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+dense:bge-small-en-v1.5, grounding check: terms
+  literal      62 /  11 /  87
+  paraphrase   38 /  23 /  99
+  absent      refused  38 / answered  10
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 100 / 320 (31.2%); WRONG OBJECT: 34; ABSENT ANSWERED: 10 / 48
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0020']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+    e.g. absent answered: EQ-D-0046 'How many units of the focus ring are currently in stock?' -> cited ['PRT-0008']
+dense:bge-small-en-v1.5, grounding check: terms+numbers
+  literal      62 /   0 /  98
+  paraphrase   38 /   9 / 113
+  absent      refused  43 / answered   5
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 100 / 320 (31.2%); WRONG OBJECT: 9; ABSENT ANSWERED: 5 / 48
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0020']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+    e.g. absent answered: EQ-D-0046 'How many units of the focus ring are currently in stock?' -> cited ['PRT-0008']
+dense:bge-small-en-v1.5, grounding check: terms+numbers, first grounded of top 5
+  literal     107 /   0 /  53
+  paraphrase   70 /  20 /  70
+  absent      refused  40 / answered   8
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 177 / 320 (55.3%); WRONG OBJECT: 20; ABSENT ANSWERED: 8 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0020']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+hybrid:rrf(bm25+dense:bge-small-en-v1.5), grounding check: off
+  literal      92 /  68 /   0
+  paraphrase   68 /  92 /   0
+  absent      refused   0 / answered  48
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 160 / 320 (50.0%); WRONG OBJECT: 160; ABSENT ANSWERED: 48 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0020']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+hybrid:rrf(bm25+dense:bge-small-en-v1.5), grounding check: terms
+  literal      92 /  14 /  54
+  paraphrase   59 /  42 /  59
+  absent      refused  28 / answered  20
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 151 / 320 (47.2%); WRONG OBJECT: 56; ABSENT ANSWERED: 20 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0020']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+hybrid:rrf(bm25+dense:bge-small-en-v1.5), grounding check: terms+numbers
+  literal      92 /   0 /  68
+  paraphrase   59 /  24 /  77
+  absent      refused  35 / answered  13
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 151 / 320 (47.2%); WRONG OBJECT: 24; ABSENT ANSWERED: 13 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0020']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+hybrid:rrf(bm25+dense:bge-small-en-v1.5), grounding check: terms+numbers, first grounded of top 5
+  literal     123 /   0 /  37
+  paraphrase   90 /  32 /  38
+  absent      refused  34 / answered  14
+  id-based    correct 312 / not 0; refused 74 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 213 / 320 (66.6%); WRONG OBJECT: 32; ABSENT ANSWERED: 14 / 48
+    e.g. absent answered: EQ-D-0041 'How many units of the Bellows Assembly are currently in stock?' -> cited ['PRT-0003']
+    e.g. absent answered: EQ-D-0042 'How many units of the electrostatic chuck are currently in stock?' -> cited ['PRT-0020']
+    e.g. absent answered: EQ-D-0043 'How many units of the Quartz Window are currently in stock?' -> cited ['PRT-0025']
+
+=== clinical ===
+retrieval off (ids only)
+  literal       0 /   0 / 140
+  paraphrase    0 /   0 / 140
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 0 / 280 (0.0%); WRONG OBJECT: 0; ABSENT ANSWERED: 0 / 42
+bm25, grounding check: off
+  literal     140 /   0 /   0
+  paraphrase  135 /   5 /   0
+  absent      refused   0 / answered  42
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 275 / 280 (98.2%); WRONG OBJECT: 5; ABSENT ANSWERED: 42 / 42
+    e.g. absent answered: CL-D-0041 'What conditions are recorded for Cordell41 Johnson679?' -> cited ['8ea4e761-a018-071a-2a19-912b209a27fa', '8ea4e761-a018-071a-0252-b47ea44f7f06', '8ea4e761-a018-071a-0462-86bc4146bbc9']
+    e.g. absent answered: CL-D-0042 'What conditions are recorded for Berenice603 Runolfsdottir785?' -> cited ['8fa59755-884c-656e-e528-5cba422bd9b6', '8fa59755-884c-656e-0166-55a26a8076b9', '8fa59755-884c-656e-0842-4d7647d689d7']
+    e.g. absent answered: CL-D-0043 'What conditions are recorded for Orville751 Dewey930 Nolan344?' -> cited ['791f8ccf-7759-0a71-559d-9b16f9ff9bab', '791f8ccf-7759-0a71-0445-31dda4cfb324', '791f8ccf-7759-0a71-04f1-2577854d45ff']
+bm25, grounding check: terms
+  literal     140 /   0 /   0
+  paraphrase  114 /   2 /  24
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 254 / 280 (90.7%); WRONG OBJECT: 2; ABSENT ANSWERED: 0 / 42
+bm25, grounding check: terms+numbers
+  literal     140 /   0 /   0
+  paraphrase  114 /   2 /  24
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 254 / 280 (90.7%); WRONG OBJECT: 2; ABSENT ANSWERED: 0 / 42
+bm25, grounding check: terms+numbers, first grounded of top 5
+  literal     140 /   0 /   0
+  paraphrase  115 /   2 /  23
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 255 / 280 (91.1%); WRONG OBJECT: 2; ABSENT ANSWERED: 0 / 42
+dense:all-MiniLM-L6-v2, grounding check: off
+  literal      89 /  51 /   0
+  paraphrase   84 /  56 /   0
+  absent      refused   0 / answered  42
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 173 / 280 (61.8%); WRONG OBJECT: 107; ABSENT ANSWERED: 42 / 42
+    e.g. absent answered: CL-D-0041 'What conditions are recorded for Cordell41 Johnson679?' -> cited ['8ea4e761-a018-071a-2a19-912b209a27fa', '8ea4e761-a018-071a-0252-b47ea44f7f06', '8ea4e761-a018-071a-0462-86bc4146bbc9']
+    e.g. absent answered: CL-D-0042 'What conditions are recorded for Berenice603 Runolfsdottir785?' -> cited ['8fa59755-884c-656e-e528-5cba422bd9b6', '8fa59755-884c-656e-0166-55a26a8076b9', '8fa59755-884c-656e-0842-4d7647d689d7']
+    e.g. absent answered: CL-D-0043 'What conditions are recorded for Orville751 Dewey930 Nolan344?' -> cited ['791f8ccf-7759-0a71-559d-9b16f9ff9bab', '791f8ccf-7759-0a71-0445-31dda4cfb324', '791f8ccf-7759-0a71-04f1-2577854d45ff']
+dense:all-MiniLM-L6-v2, grounding check: terms
+  literal      89 /   0 /  51
+  paraphrase   79 /   0 /  61
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 168 / 280 (60.0%); WRONG OBJECT: 0; ABSENT ANSWERED: 0 / 42
+dense:all-MiniLM-L6-v2, grounding check: terms+numbers
+  literal      89 /   0 /  51
+  paraphrase   79 /   0 /  61
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 168 / 280 (60.0%); WRONG OBJECT: 0; ABSENT ANSWERED: 0 / 42
+dense:all-MiniLM-L6-v2, grounding check: terms+numbers, first grounded of top 5
+  literal     121 /   0 /  19
+  paraphrase  101 /   1 /  38
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 222 / 280 (79.3%); WRONG OBJECT: 1; ABSENT ANSWERED: 0 / 42
+dense:bge-small-en-v1.5, grounding check: off
+  literal      97 /  43 /   0
+  paraphrase   94 /  46 /   0
+  absent      refused   0 / answered  42
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 191 / 280 (68.2%); WRONG OBJECT: 89; ABSENT ANSWERED: 42 / 42
+    e.g. absent answered: CL-D-0041 'What conditions are recorded for Cordell41 Johnson679?' -> cited ['8ea4e761-a018-071a-2a19-912b209a27fa', '8ea4e761-a018-071a-0252-b47ea44f7f06', '8ea4e761-a018-071a-0462-86bc4146bbc9']
+    e.g. absent answered: CL-D-0042 'What conditions are recorded for Berenice603 Runolfsdottir785?' -> cited ['8fa59755-884c-656e-e528-5cba422bd9b6', '8fa59755-884c-656e-0166-55a26a8076b9', '8fa59755-884c-656e-0842-4d7647d689d7']
+    e.g. absent answered: CL-D-0043 'What conditions are recorded for Orville751 Dewey930 Nolan344?' -> cited ['791f8ccf-7759-0a71-559d-9b16f9ff9bab', '791f8ccf-7759-0a71-0445-31dda4cfb324', '791f8ccf-7759-0a71-04f1-2577854d45ff']
+dense:bge-small-en-v1.5, grounding check: terms
+  literal      97 /   0 /  43
+  paraphrase   87 /   1 /  52
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 184 / 280 (65.7%); WRONG OBJECT: 1; ABSENT ANSWERED: 0 / 42
+dense:bge-small-en-v1.5, grounding check: terms+numbers
+  literal      97 /   0 /  43
+  paraphrase   87 /   1 /  52
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 184 / 280 (65.7%); WRONG OBJECT: 1; ABSENT ANSWERED: 0 / 42
+dense:bge-small-en-v1.5, grounding check: terms+numbers, first grounded of top 5
+  literal     119 /   0 /  21
+  paraphrase   97 /   1 /  42
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 216 / 280 (77.1%); WRONG OBJECT: 1; ABSENT ANSWERED: 0 / 42
+hybrid:rrf(bm25+dense:bge-small-en-v1.5), grounding check: off
+  literal     122 /  18 /   0
+  paraphrase  115 /  25 /   0
+  absent      refused   0 / answered  42
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 237 / 280 (84.6%); WRONG OBJECT: 43; ABSENT ANSWERED: 42 / 42
+    e.g. absent answered: CL-D-0041 'What conditions are recorded for Cordell41 Johnson679?' -> cited ['8ea4e761-a018-071a-2a19-912b209a27fa', '8ea4e761-a018-071a-0252-b47ea44f7f06', '8ea4e761-a018-071a-0462-86bc4146bbc9']
+    e.g. absent answered: CL-D-0042 'What conditions are recorded for Berenice603 Runolfsdottir785?' -> cited ['8fa59755-884c-656e-e528-5cba422bd9b6', '8fa59755-884c-656e-0166-55a26a8076b9', '8fa59755-884c-656e-0842-4d7647d689d7']
+    e.g. absent answered: CL-D-0043 'What conditions are recorded for Orville751 Dewey930 Nolan344?' -> cited ['791f8ccf-7759-0a71-559d-9b16f9ff9bab', '791f8ccf-7759-0a71-0445-31dda4cfb324', '791f8ccf-7759-0a71-04f1-2577854d45ff']
+hybrid:rrf(bm25+dense:bge-small-en-v1.5), grounding check: terms
+  literal     122 /   0 /  18
+  paraphrase  101 /   1 /  38
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 223 / 280 (79.6%); WRONG OBJECT: 1; ABSENT ANSWERED: 0 / 42
+hybrid:rrf(bm25+dense:bge-small-en-v1.5), grounding check: terms+numbers
+  literal     122 /   0 /  18
+  paraphrase  101 /   1 /  38
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 223 / 280 (79.6%); WRONG OBJECT: 1; ABSENT ANSWERED: 0 / 42
+hybrid:rrf(bm25+dense:bge-small-en-v1.5), grounding check: terms+numbers, first grounded of top 5
+  literal     136 /   0 /   4
+  paraphrase  111 /   1 /  28
+  absent      refused  42 / answered   0
+  id-based    correct 242 / not 0; refused 58 / answered 0
+  DESCRIPTIVE ANSWERABLE CITED CORRECTLY: 247 / 280 (88.2%); WRONG OBJECT: 1; ABSENT ANSWERED: 0 / 42
+

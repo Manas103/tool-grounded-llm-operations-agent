@@ -1,7 +1,6 @@
 """Engine and session setup, with an honest PostgreSQL-or-SQLite fallback.
 
-PostgreSQL is not installed as a service on the build machine (the same
-situation `model-validation-alerting` documents for Kafka/PostgreSQL). This
+PostgreSQL is not installed as a service on the build machine. This
 module tries a real PostgreSQL connection when `OPERATIONS_AGENT_DATABASE_URL`
 points at one, and falls back to a real, on-disk SQLite database otherwise.
 Callers (and tests) that specifically need PostgreSQL should call

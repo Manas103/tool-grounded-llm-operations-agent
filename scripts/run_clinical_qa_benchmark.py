@@ -8,10 +8,22 @@ deletes the holdout objects for the refusal-designed questions, answers
 every question through the deterministic router, and reports citation
 correctness on the answerable half and the refusal rate on the holdout
 half, exactly as `run_qa_benchmark.py` does for the equipment domain.
+Then runs all 300 again through the compiled agent graph
+(`agent_graph.build_agent_graph` with the deterministic chooser) and
+checks that the graph gives the same outcome and citations on every one.
+
+    PYTHONPATH=. python scripts/run_clinical_qa_benchmark.py --sample
+
+runs the same benchmark on the committed 20-patient sample instead of the
+full store (no Synthea run needed; what CI runs).
 """
 from __future__ import annotations
 
-from ontology_agent.db import make_engine, make_session_factory
+import argparse
+
+from ontology_agent.agent_graph import DeterministicChooser, build_agent_graph, run_agent
+from ontology_agent.clinical_sample import open_clinical_session
+from ontology_agent.domain import CLINICAL
 from ontology_agent.clinical_qa_router import answer_clinical_question
 from ontology_agent.clinical_questions import (
     TOTAL_QUESTIONS,
@@ -24,9 +36,13 @@ SEED = 20261017
 
 
 def main() -> None:
-    engine = make_engine()
-    Session = make_session_factory(engine)
-    session = Session()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sample", action="store_true",
+                        help="use the committed 20-patient sample, not the full store")
+    args = parser.parse_args()
+    session = open_clinical_session(args.sample)
+    if args.sample:
+        print("store: committed 20-patient sample")
 
     removed_ids = create_and_delete_holdout_objects(session, seed=SEED)
     pools = load_id_pools(session)
@@ -70,6 +86,16 @@ def main() -> None:
         f"\n300-QUESTION SUMMARY: {answered_correctly + refused_correctly} of {len(questions)} "
         "answers cited their sources or refused"
     )
+
+    app = build_agent_graph(CLINICAL, session, DeterministicChooser(CLINICAL))
+    agree = 0
+    for q in questions:
+        direct = answer_clinical_question(session, q.text)
+        via_graph = run_agent(app, q.text)
+        if (direct.refused == via_graph["refused"]
+                and direct.source_object_ids == via_graph["source_object_ids"]):
+            agree += 1
+    print(f"agent graph (deterministic chooser) agrees with the router on: {agree} / {len(questions)}")
 
     session.close()
 

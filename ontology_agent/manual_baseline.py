@@ -24,7 +24,7 @@ export.
 One deliberate, disclosed simplification: routing (deciding which of the
 12 lookups a question requires, and pulling the typed ids out of the
 question text) is shared with the assistant path (`qa_router.route_question`)
-rather than reimplemented here. See README, Measured results, for why
+rather than reimplemented here. See DESIGN.md, Measured results, for why
 this is a disclosed proxy for manual effort and not a live user study.
 """
 from __future__ import annotations

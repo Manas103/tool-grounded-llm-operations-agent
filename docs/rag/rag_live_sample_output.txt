@@ -1,0 +1,107 @@
+=== equipment: 8 answerable paraphrase + 3 absent ===
+[EQ-D-0080] ANSWERABLE: 'What is the current status of the PVD sputter system in bay 1, installed September 1, 2024?'
+    gold TL-0009 in top-5 passages: True
+    llm:  tool=get_tool_status args={'tool_id': 'TL-0009'} -> CORRECT
+    raw:  '{"tool": "get_tool_status", "args": {"tool_id": "TL-0009"}}'
+    det:  tool=get_tool_status args={'tool_id': 'TL-0009'} -> CORRECT
+[EQ-D-0146] ANSWERABLE: 'What is the current status of chamber 2 on the diffusion furnace in bay 6?'
+    gold CH-00140 in top-5 passages: True
+    llm:  tool=get_chamber_status args={'chamber_id': 'CH-00140'} -> CORRECT
+    raw:  '{"tool": "get_chamber_status", "args": {"chamber_id": "CH-00140"}}'
+    det:  tool=None args={} -> REFUSED
+[EQ-D-0084] ANSWERABLE: 'What is the current status of the PVD sputter system in bay 5?'
+    gold TL-0006 in top-5 passages: True
+    llm:  tool=get_tool_status args={'tool_id': 'TL-0006'} -> CORRECT
+    raw:  '{"tool": "get_tool_status", "args": {"tool_id": "TL-0006"}}'
+    det:  tool=get_tool_status args={'tool_id': 'TL-0010'} -> WRONG OBJECT
+[EQ-D-0132] ANSWERABLE: 'How many chambers are installed on the PVD sputter system in bay 1, installed September 1, 2024?'
+    gold TL-0009 in top-5 passages: True
+    llm:  tool=list_chambers_for_tool args={'tool_id': 'TL-0009'} -> CORRECT
+    raw:  '{"tool": "list_chambers_for_tool", "args": {"tool_id": "TL-0009"}}'
+    det:  tool=None args={} -> REFUSED
+[EQ-D-0112] ANSWERABLE: 'How many chambers are installed on the PVD sputter system in bay 3, installed July 29, 2024?'
+    gold TL-0021 in top-5 passages: True
+    llm:  tool=list_chambers_for_tool args={'tool_id': 'TL-0021'} -> CORRECT
+    raw:  '{"tool": "list_chambers_for_tool", "args": {"tool_id": "TL-0021"}}'
+    det:  tool=list_chambers_for_tool args={'tool_id': 'TL-0021'} -> CORRECT
+[EQ-D-0098] ANSWERABLE: 'How many chambers are installed on the plasma etcher in bay 3, installed September 4, 2022?'
+    gold TL-0022 in top-5 passages: True
+    llm:  tool=list_chambers_for_tool args={'tool_id': 'TL-0022'} -> CORRECT
+    raw:  '{"tool": "list_chambers_for_tool", "args": {"tool_id": "TL-0022"}}'
+    det:  tool=list_chambers_for_tool args={'tool_id': 'TL-0022'} -> CORRECT
+[EQ-D-0036] ANSWERABLE: 'How many units of the MFC are currently in stock?'
+    gold PRT-0017 in top-5 passages: False
+    llm:  tool=None args={} -> REFUSED (the model declined to choose a tool)
+    raw:  '{"tool": null, "args": {}}'
+    det:  tool=None args={} -> REFUSED
+[EQ-D-0050] ANSWERABLE: 'What is the current status of the PVD sputter system in bay 3, installed October 4, 2017?'
+    gold TL-0039 in top-5 passages: True
+    llm:  tool=get_tool_status args={'tool_id': 'TL-0039'} -> CORRECT
+    raw:  '{"tool": "get_tool_status", "args": {"tool_id": "TL-0039"}}'
+    det:  tool=None args={} -> REFUSED
+[EQ-D-0135] ABSENT: 'How many chambers are installed on the Rapid Thermal Anneal tool in Bay 6?'
+    gold None in top-5 passages: None
+    llm:  tool=None args={} -> CORRECT (refused) (the model declined to choose a tool)
+    raw:  '{"tool": null, "args": {}}'
+    det:  tool=None args={} -> CORRECT (refused)
+[EQ-D-0089] ABSENT: 'What is the current status of the Ion Implant tool in Bay 6?'
+    gold None in top-5 passages: None
+    llm:  tool=None args={} -> CORRECT (refused) (the model declined to choose a tool)
+    raw:  '{"tool": null, "args": {}}'
+    det:  tool=None args={} -> CORRECT (refused)
+[EQ-D-0181] ABSENT: 'What is the current status of chamber 6 on the PECVD Deposition tool in Bay 5?'
+    gold None in top-5 passages: None
+    llm:  tool=None args={} -> CORRECT (refused) (the model declined to choose a tool)
+    raw:  '{"tool": null, "args": {}}'
+    det:  tool=None args={} -> CORRECT (refused)
+
+=== clinical: 7 answerable paraphrase + 2 absent ===
+[CL-D-0020] ANSWERABLE: 'What conditions are recorded for Brant303 Blick895?'
+    gold 34ded602-bcf6-b553-8196-4aa0cbae7a1f in top-5 passages: True
+    llm:  tool=list_conditions_for_patient args={'patient_id': '34ded602-bcf6-b553-8196-4aa0cbae7a1f'} -> CORRECT
+    raw:  '{"tool": "list_conditions_for_patient", "args": {"patient_id": "34ded602-bcf6-b553-8196-4aa0cbae7a1f"}}'
+    det:  tool=list_conditions_for_patient args={'patient_id': '34ded602-bcf6-b553-8196-4aa0cbae7a1f'} -> CORRECT
+[CL-D-0264] ANSWERABLE: "What was the reason for Millard193 Runolfsdottir785's encounter for problem encounter on March 16, 2001?"
+    gold 4bd15fe7-5977-3c23-2741-eaafc605bb14 in top-5 passages: True
+    llm:  tool=get_encounter_detail args={'encounter_id': '4bd15fe7-5977-3c23-2741-eaafc605bb14'} -> CORRECT
+    raw:  '{"tool": "get_encounter_detail", "args": {"encounter_id": "4bd15fe7-5977-3c23-2741-eaafc605bb14"}}'
+    det:  tool=get_encounter_detail args={'encounter_id': '4bd15fe7-5977-3c23-2741-eaafc605bb14'} -> CORRECT
+[CL-D-0102] ANSWERABLE: "What is the clinical status of Omer483 Sauer652's fibromyalgia with onset on December 21, 2023?"
+    gold ed8a7bac-82b4-4752-c78d-7306ddc77631 in top-5 passages: True
+    llm:  tool=get_condition_detail args={'condition_id': 'ed8a7bac-82b4-4752-c78d-7306ddc77631'} -> CORRECT
+    raw:  '{"tool": "get_condition_detail", "args": {"condition_id": "ed8a7bac-82b4-4752-c78d-7306ddc77631"}}'
+    det:  tool=get_condition_detail args={'condition_id': 'ed8a7bac-82b4-4752-c78d-7306ddc77631'} -> CORRECT
+[CL-D-0056] ANSWERABLE: 'How many encounters does Johns824, Tracey100 have on record?'
+    gold f8e01a1e-c3b5-bd7a-f2b4-a9989455b707 in top-5 passages: True
+    llm:  tool=list_encounters_for_patient args={'patient_id': 'f8e01a1e-c3b5-bd7a-f2b4-a9989455b707'} -> CORRECT
+    raw:  '{"tool": "list_encounters_for_patient", "args": {"patient_id": "f8e01a1e-c3b5-bd7a-f2b4-a9989455b707"}}'
+    det:  tool=list_encounters_for_patient args={'patient_id': 'f8e01a1e-c3b5-bd7a-f2b4-a9989455b707'} -> CORRECT
+[CL-D-0174] ANSWERABLE: 'What is the status of the unknown medication prescription for Berenice603 Johnson679 written on October 30, 2020?'
+    gold 8fa59755-884c-656e-bf39-d86f7d7a2a84 in top-5 passages: True
+    llm:  tool=get_medication_request_status args={'medication_request_id': '8fa59755-884c-656e-bf39-d86f7d7a2a84'} -> CORRECT
+    raw:  '{"tool": "get_medication_request_status", "args": {"medication_request_id": "8fa59755-884c-656e-bf39-d86f7d7a2a84"}}'
+    det:  tool=get_medication_request_status args={'medication_request_id': '8fa59755-884c-656e-bf39-d86f7d7a2a84'} -> CORRECT
+[CL-D-0098] ANSWERABLE: "What is the clinical status of Suk497 Mohr916's abnormal findings diagnostic imaging heart+coronary circulat with onset on April 21, 2006?"
+    gold 9654a437-361d-93e1-f0c4-39257908a7e9 in top-5 passages: True
+    llm:  tool=get_condition_detail args={'condition_id': '9654a437-361d-93e1-f0c4-39257908a7e9'} -> CORRECT
+    raw:  '{"tool": "get_condition_detail", "args": {"condition_id": "9654a437-361d-93e1-f0c4-39257908a7e9"}}'
+    det:  tool=get_condition_detail args={'condition_id': '9654a437-361d-93e1-f0c4-39257908a7e9'} -> CORRECT
+[CL-D-0312] ANSWERABLE: "When was Millard193 Runolfsdottir785's liaising with referral source performed?"
+    gold 4bd15fe7-5977-3c23-9073-f4c26317a6b5 in top-5 passages: True
+    llm:  tool=get_procedure_detail args={'procedure_id': '4bd15fe7-5977-3c23-9073-f4c26317a6b5'} -> CORRECT
+    raw:  '{"tool": "get_procedure_detail", "args": {"procedure_id": "4bd15fe7-5977-3c23-9073-f4c26317a6b5"}}'
+    det:  tool=get_procedure_detail args={'procedure_id': '4bd15fe7-5977-3c23-9073-f4c26317a6b5'} -> CORRECT
+[CL-D-0319] ABSENT: "When was Oren284 Kyle55 Pfeffer420's History taking (procedure) performed?"
+    gold None in top-5 passages: None
+    llm:  tool=None args={} -> CORRECT (refused) (the model declined to choose a tool)
+    raw:  '{"tool": null, "args": {}}'
+    det:  tool=None args={} -> CORRECT (refused)
+[CL-D-0276] ABSENT: "What was the reason for Oren284 Pfeffer420's patient-initiated encounter encounter on February 4, 2016?"
+    gold None in top-5 passages: None
+    llm:  tool=None args={} -> CORRECT (refused) (the model declined to choose a tool)
+    raw:  '{"tool": null, "args": {}}'
+    det:  tool=None args={} -> CORRECT (refused)
+
+REAL LLM SUBPROCESS CALLS MADE: 20
+claude -p chooser: answerable cited correctly 14 / 15; absent refused 5 / 5
+deterministic chooser + grounding check: answerable cited correctly 10 / 15; absent refused 5 / 5

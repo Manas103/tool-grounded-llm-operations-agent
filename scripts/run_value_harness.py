@@ -2,7 +2,7 @@
 baseline on the same 386-question held-out set the QA benchmark uses.
 
 This measures two disclosed proxies for manual effort, not a live user
-study (see README, Measured results, for exactly what each does and does
+study (see DESIGN.md, Measured results, for exactly what each does and does
 not cover):
 
   1. Operation counts: how many row comparisons a linear-scan, manual-join

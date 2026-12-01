@@ -1,0 +1,7 @@
+patient: 1120
+encounter: 62506
+condition: 38741
+observation: 506595
+medication_request: 51955
+procedure: 174178
+total clinical rows: 835095

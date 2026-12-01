@@ -12,7 +12,7 @@ question.
 
 A second, independently exercised path (`llm_client.ClaudeCLIClient`) does
 the same job by asking a real LLM to choose the tool and arguments; see
-`llm_client.py` and the README for what was actually run with which
+`llm_client.py` and DESIGN.md for what was actually run with which
 backend.
 """
 from __future__ import annotations

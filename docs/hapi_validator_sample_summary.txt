@@ -12,14 +12,14 @@ and because Information/Warning lines about unvalidatable codes are
 expected and not counted as failures below); -version 4.0.1 validates
 against the real FHIR R4 (4.0.1) core definitions, not R4B.
 
-Sample: the first 25 patient bundles (of the 1,000 loaded into this
+Sample: the first 25 patient bundles (of the 1,120 loaded into this
 project's clinical store) from a real `synthea-with-dependencies.jar`
 run (-s 20261017 -p 1000). Full raw validator output for this sample spans at least 24,500 distinct
 FHIR resources (grep-counted unique `Bundle.entry[N].resource/*Type/id*/`
 references; the true resource count is somewhat higher, since not every
 message line uses that annotated form) across 181,824 lines and 55 MB;
 reviewed in full locally but not committed here
-(the playbook's repo-hygiene limit is 65-500 KB of source). This file is
+(too large to commit). This file is
 the honest condensed summary; every count below is reproducible with
 `grep -c "^  Error @"` etc. against the same raw output.
 
@@ -34,7 +34,7 @@ constraints this project does not claim conformance to. Stripping
 structure definitions only, which is the claim this project actually
 makes ("FHIR R4 resource model", not "US Core profile conformant").
 
-FIRST ATTEMPT (see Findings in the main README): stripping `meta.profile`
+FIRST ATTEMPT (see DESIGN.md, What building this found): stripping `meta.profile`
 by setting it to an empty dict left `"meta": {}` on most resources
 (their only meta field was profile). An empty object fails FHIR's own
 base `ele-1` invariant ("all FHIR elements must have a @value or

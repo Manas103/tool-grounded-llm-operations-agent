@@ -1,15 +1,11 @@
 """The clinical FHIR R4 object model.
 
-Second domain layer added to this repository (the first was the fab
-equipment model in `models.py`, built for the Tokyo Electron role). This
-layer does not replace the equipment tables; it sits beside them, sharing
-the same `Base`, the same `db.py` engine/session setup, and the same
-architectural pattern (typed read tools over a real schema, JSON-Schema
--validated write proposals held for a human), applied to a clinical
-domain instead of a fab. See README, "Two domains, one pattern," for why
-this repository now hosts both instead of the clinical layer replacing
-the equipment one the way the Tokyo Electron extension replaced the
-original flat asset registry.
+The second reference domain. It sits beside the equipment tables in
+`models.py`, sharing the same `Base`, the same `db.py` engine/session
+setup, and the same pattern (typed read tools over a real schema,
+JSON-Schema-validated write proposals held for a human), applied to
+clinical records instead of equipment. See DESIGN.md, "Two reference
+domains, one pattern".
 
 Six tables, one per FHIR R4 resource type this project actually loads
 from real Synthea-generated bundles (Patient, Encounter, Condition,

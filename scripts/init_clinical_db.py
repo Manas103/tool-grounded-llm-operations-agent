@@ -2,7 +2,7 @@
 
     PYTHONPATH=. python scripts/init_clinical_db.py <path-to-synthea-fhir-output-dir>
 
-The directory is Synthea's `output/fhir/` from a real run (see README,
+The directory is Synthea's `output/fhir/` from a real run (see DESIGN.md,
 "Building and running," for the exact `java -jar synthea-with-dependencies.jar`
 command used to generate it). This script does not regenerate Synthea's
 output itself; a 1,000-patient run takes a few minutes and several
